@@ -1,0 +1,14 @@
+## Interface: 30300
+## Title: QuestGPS: Synastria
+## Notes: Synastria's own quest rules for QuestGPS: quests the server turned off, rewards you can attune, its item tracker and its quest givers.
+## Author: Expulsion
+## Version: 0.1.0
+## Dependencies: QuestGPS
+## SavedVariables: QuestGPSSynastriaDB
+
+Core.lua
+Verdict.lua
+Rewards.lua
+ItemTracker.lua
+Spawns.lua
+Options.lua

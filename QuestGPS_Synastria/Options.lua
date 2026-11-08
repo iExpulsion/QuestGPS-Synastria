@@ -1,0 +1,31 @@
+local _, M = ...
+
+-- A Synastria page in QuestGPS's options window
+
+local Q = M.Q
+local O = Q.Options
+
+local function Settings()
+    return M.db
+end
+
+table.insert(O.PAGES, {
+    key = "synastria", title = "Synastria",
+    settings = {
+        O.Check("Hide Quests Turned Off",
+            "Quests Synastria has turned off, or already counts as done, get no markers and stay out of routes. /qgps why says which.",
+            Settings, "hideOff", M.Changed),
+        O.Check("Mark Attunable Rewards",
+            "\"(attune)\" after quests with a reward your character can still attune, in tooltips and the tracker.",
+            Settings, "attuneBadge", M.Changed),
+        O.Check("Ring Their Quest Givers", "A green ring around givers on the map and minimap with such a quest on offer.",
+            Settings, "attuneRing", M.Changed),
+        O.Check("Routes Only for Attunes",
+            "Completionist Assist picks up only quests with a reward your character can still attune.", Settings,
+            "attuneRoute", function()
+                if Q.Router.active then
+                    Q.Router.Update(true)
+                end
+            end),
+    },
+})
