@@ -66,7 +66,7 @@ function M.WarpLanded(x, y, map)
     end
     pending = nil
     watch:Hide()
-    Q.Router.Soon()
+    Q.Router.Soon(nil, true)
 end
 
 watch:SetScript("OnUpdate", function(self, elapsed)
