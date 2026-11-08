@@ -1,14 +1,14 @@
 local ADDON, M = ...
 
--- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune and its quest givers,
--- through QuestGPS's module hooks (QuestGPS's docs/MODULES.md). Everything comes from the Synastria client's own
+-- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune, its quest givers
+-- and its warps and instant flights, through QuestGPS's module hooks (QuestGPS's docs/MODULES.md). Everything comes from the Synastria client's own
 -- functions; nothing is copied from its files.
 
 local Q = QuestGPS
 M.Q = Q
 QuestGPSSynastria = M
 
-M.defaults = { hideOff = true, attuneBadge = true, attuneRing = true, attuneRoute = false }
+M.defaults = { hideOff = true, attuneBadge = true, attuneRing = true, attuneRoute = false, warps = true }
 -- the green of "(Attunable)" and the ring around givers with a reward to attune
 M.ATTUNE = { 0.37, 0.89, 0.42 }
 M.stats = { spawnsAdded = 0, startersAdded = 0 }
@@ -25,7 +25,9 @@ end
 Q.On("ADDON_LOADED", function(name)
     if name == ADDON then
         QuestGPSSynastriaDB = QuestGPSSynastriaDB or {}
-        M.db = QuestGPSSynastriaDB
+        QuestGPSSynastriaCharDB = QuestGPSSynastriaCharDB or {}
+        QuestGPSSynastriaCharDB.warpLandings = QuestGPSSynastriaCharDB.warpLandings or {}
+        M.db, M.charDb = QuestGPSSynastriaDB, QuestGPSSynastriaCharDB
         for k, v in pairs(M.defaults) do
             if M.db[k] == nil then
                 M.db[k] = v

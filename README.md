@@ -13,6 +13,7 @@ Synastria's own quest rules for [QuestGPS](https://github.com/iExpulsion/QuestGP
 - **Quests Synastria turned off** get no markers and stay out of routes, and so do quests the server already counts as done. `/qgps why <quest>` says "is turned off on this server" or "is already done, by the server's count". Synastria's verdict also lets through quests for another class, since Synastria characters can have several.
 - **Rewards you can still attune.** Quests with a reward your character can attune and hasn't yet get a green "(Attunable)" in tooltips and the tracker, "(2 Attunable)" for two, and their givers a green ring on the map and minimap. Routes can stick to those quests.
 - **Synastria's quest givers.** Givers, turn-ins and targets AzerothCore's data has no spawns for are placed from Synastria's own, and quests whose starters can't be placed take Synastria's starters.
+- **Warps and instant flights.** Route to Quest warps when that's quicker than riding or flying, even to another continent: the arrow says "Warp to Westfall", and clicking it casts the warp. An attuned warp lands right on the stop. A learned or mastered one lands at the server's spot or your mark, which QuestGPS learns the first time it sees that warp land, however you cast it. With the Instant Windrider perk on, flights count as instant.
 
 `/qgpssyn` counts the quests turned off and what Synastria's data placed.
 
@@ -24,6 +25,7 @@ On the Synastria page of QuestGPS's options (`/qgps`):
 - **Mark Attunable Rewards** (on)
 - **Ring Their Quest Givers** (on)
 - **Routes Only for Attunes:** Completionist Assist picks up only quests with a reward to attune, and the quests in a chain that lead to one (off).
+- **Use Warps** (on)
 
 ## Tests
 

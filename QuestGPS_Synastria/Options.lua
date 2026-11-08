@@ -28,5 +28,14 @@ table.insert(O.PAGES, {
                     Q.Router.Update(true)
                 end
             end),
+        O.Section("Travel"),
+        O.Check("Use Warps",
+            "Route to Quest warps when that's quicker, even to another continent: click the arrow to cast it. "
+                .. "Attuned warps land on the stop; others where QuestGPS has seen them land before.", Settings,
+            "warps", function()
+                if Q.Router.active then
+                    Q.Router.Update(true)
+                end
+            end),
     },
 })

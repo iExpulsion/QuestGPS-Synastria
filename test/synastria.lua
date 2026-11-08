@@ -1,5 +1,6 @@
 -- The Synastria module inside QuestGPS: the server's verdicts hide turned-off and done quests and let multi-class
--- quests through, attunable rewards get a badge, a ring and a route filter, Synastria's spawns place givers QuestGPS can't, and the options window gets a Synastria page
+-- quests through, attunable rewards get a badge, a ring and a route filter, Synastria's spawns place givers QuestGPS
+-- can't, Instant Windrider and warps speed up Route to Quest, and the options window gets a Synastria page
 
 local Q, M = NS, QuestGPSSynastria
 local A, R = Q.Availability, Q.Availability.REASON
@@ -93,7 +94,62 @@ local starters = Q.Data.quests[990101][Q.Q.START_NPCS]
 check("starter added", starters[2] == 990004 and #Q.Spawns.Unpack(Q.Data.npcs[990004][Q.NPC.SPAWNS][0]) == 4)
 check("known spawns untouched", M.stats.spawnsAdded == 2, M.stats.spawnsAdded)
 
--- The options window has a Synastria page with the module's four settings
+-- Instant Windrider makes flights instant only while the perk is on
+local flightHook = Q.Travel.flightTimeHooks[#Q.Travel.flightTimeHooks]
+local perkOn = false
+function GetPerkActive(id) return id == 806 and perkOn or nil end
+check("flight timed", flightHook(90) == 90)
+perkOn = true
+check("instant windrider", flightHook(90) == 0)
+perkOn = false
+
+-- Warps: Westfall's is attuned and lands on the point itself; Thunder Bluff's is only learned and lands where it
+-- was seen landing; Durotar's isn't learned. The warp's zone is matched like Synastria's frame does it.
+TPortData = {
+    { index = 22, cat = 1, name = "Westfall", icon = 80589, map = "#" },
+    { index = 36, cat = 2, name = "Thunder Bluff", icon = 80603, map = "#" },
+    { index = 40, cat = 2, name = "Durotar", icon = 80607, map = "#" },
+    { index = 21, cat = 1, name = "Stormwind City", icon = 80588, map = "$" },
+}
+local LEVELS = { [22] = 3, [36] = 1, [40] = 0, [21] = 1 }
+-- Standing in Northshire, Elwynn
+local elwynn = Q.Spawns.MapArea(31)
+local zx, zy = Q.Spawns.ToZone(elwynn, -8933, -136)
+function GetPlayerMapPosition() return zx, zy end
+function GetCurrentMapAreaID() return 31 end
+function GetCurrentMapZone() return 12 end
+function GetCurrentMapDungeonLevel() return 0 end
+function CustomHasTeleport(i) return LEVELS[i] or 0 end
+local sent = {}
+function NotifyServer(a, b, msg) sent[#sent + 1] = a .. ":" .. b .. ":" .. tostring(msg) end
+function CustomTeleportDo(i) sent[#sent + 1] = "do:" .. i end
+function GetSpellInfo(id) return "Warp spell " .. id end
+check("warp zones", M.WarpArea(TPortData[1])[8] == "Westfall" and M.WarpArea(TPortData[2])[8] == "Thunder Bluff"
+    and M.WarpArea(TPortData[4])[3] == "Stormwind", M.WarpArea(TPortData[4]) and M.WarpArea(TPortData[4])[3])
+local camp = { -10190, 1899 }
+local westfall = M.WarpOption(TPortData[1], 0, camp[1], camp[2])
+check("attuned lands on point", westfall and westfall.x == camp[1] and westfall.label == "Warp to Westfall"
+    and westfall.seconds > 10)
+westfall.cast()
+check("attuned cast", sent[1] and sent[1]:find("^11:3:22 0%.%d+ 0%.%d+ 0$") ~= nil, sent[1])
+-- A learned warp isn't offered until it has been seen landing; a cast of its spell teaches where
+check("learned unknown", M.WarpOption(TPortData[2], 1, -1197, 26) == nil)
+check("unlearned", M.WarpOption(TPortData[3], 1, 300, -4700) == nil)
+M.WarpLanded(-1280, 130, 1)
+check("not learned from attuned", M.charDb.warpLandings[22] == nil)
+Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80603")
+M.WarpLanded(-1280, 130, 1)
+local bluff = M.WarpOption(TPortData[2], 1, -1197, 26)
+check("learned lands where seen", bluff and bluff.x == -1280 and bluff.y == 130, bluff and bluff.x)
+bluff.cast()
+check("learned cast", sent[#sent] == "do:36")
+-- The travel hook lists them, and not with Use Warps off
+check("hook", #Q.Travel.Teleports(1, -1197, 26) == 1)
+M.db.warps = false
+check("warps off", #Q.Travel.Teleports(1, -1197, 26) == 0)
+M.db.warps = true
+
+-- The options window has a Synastria page with the module's five settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
@@ -102,7 +158,7 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Other" and #settings == 4 and settings[1].get() == true)
+check("options page", page and page.group == "Other" and #settings == 5 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
 M.db.attuneRing = false
 for _, s in ipairs(settings) do s.reset() end
