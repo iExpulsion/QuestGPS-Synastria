@@ -106,4 +106,12 @@ local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
 end
-check("options page", page and #page.settings == 4 and page.settings[1].get() == true)
+local settings = {}
+for _, s in ipairs(page and page.settings or {}) do
+    if s.kind ~= "section" then settings[#settings + 1] = s end
+end
+check("options page", page and page.group == "Other" and #settings == 4 and settings[1].get() == true)
+-- Reset This Page puts the module's settings back to its defaults
+M.db.attuneRing = false
+for _, s in ipairs(settings) do s.reset() end
+check("module reset", M.db.attuneRing == true and M.db.attuneRoute == false)

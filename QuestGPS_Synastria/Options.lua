@@ -6,12 +6,13 @@ local Q = M.Q
 local O = Q.Options
 
 local function Settings()
-    return M.db
+    return M.db, M.defaults
 end
 
 table.insert(O.PAGES, {
-    key = "synastria", title = "Synastria",
+    key = "synastria", title = "Synastria", group = "Other",
     settings = {
+        O.Section("Quests"),
         O.Check("Hide Quests Turned Off",
             "Quests Synastria has turned off, or already counts as done, get no markers and stay out of routes. /qgps why says which.",
             Settings, "hideOff", M.Changed),
