@@ -11,10 +11,51 @@ M.CODE_REASON = {
     [-11] = R.EXCLUSIVE, [-13] = R.REPUTATION, [-14] = R.REPUTATION, [-21] = R.EVENT,
 }
 
--- Synastria's code for a quest, or nil off Synastria
-function M.Accept(id)
-    return Custom_GetQuestCanAccept and Custom_GetQuestCanAccept(id)
+-- Whether Synastria's quest data has come in: it arrives after login, and until then every quest reads as off. It
+-- has when the server knows any of a few starter quests (Northshire, Valley of Trials, Coldridge, Deathknell,
+-- Shadowglen, Red Cloud Mesa, Sunstrider Isle, Ammen Vale, and the Death Knight start), which can't all be off.
+M.READY_PROBES = { 783, 4641, 179, 363, 456, 747, 8325, 9279, 12593 }
+local ready = false
+function M.Ready()
+    if not ready then
+        for _, id in ipairs(M.READY_PROBES) do
+            ready = ready or (Custom_GetQuestData and Custom_GetQuestData(id)) ~= nil
+        end
+    end
+    return ready
 end
+
+-- Synastria's code for a quest, or nil off Synastria and until its quest data has come in
+function M.Accept(id)
+    return Custom_GetQuestCanAccept and M.Ready() and Custom_GetQuestCanAccept(id)
+end
+
+-- Once the data comes in, markers, routes and the tracker are worked out again with it. A state change or a check
+-- every two seconds after login notices; the check stops once it has.
+local wasReady = false
+function M.CheckReady()
+    if not wasReady and M.Ready() then
+        wasReady = true
+        M.Changed()
+    end
+    return wasReady
+end
+
+Q.On("QGPS_STATE_CHANGED", M.CheckReady)
+
+local waiting = CreateFrame("Frame")
+waiting:Hide()
+local sinceCheck = 0
+waiting:SetScript("OnUpdate", function(self, elapsed)
+    sinceCheck = sinceCheck + elapsed
+    if sinceCheck >= 2 then
+        sinceCheck = 0
+        if M.CheckReady() then
+            self:Hide()
+        end
+    end
+end)
+Q.On("PLAYER_LOGIN", function() waiting:Show() end)
 
 -- QuestGPS's reason, corrected by Synastria's verdict:
 -- - quests in the log keep QuestGPS's reason, which knows them better;

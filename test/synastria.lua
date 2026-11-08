@@ -42,6 +42,13 @@ local st = Q.Player.state
 st.level, st.race, st.class = 1, Q.RACE_BIT.Human, Q.CLASS_BIT.WARRIOR
 st.rewarded, st.log, st.objectives = {}, {}, {}
 
+-- Until Synastria's quest data comes in, no quest reads as turned off, so QuestGPS decides alone
+local questData = Custom_GetQuestData
+Custom_GetQuestData = function() return nil end
+check("waits for data", select(2, A.CanTake(st, 783)) ~= R.SERVER and not M.Ready())
+Custom_GetQuestData = questData
+check("data in", M.Ready())
+
 -- Turned off and done quests are refused for Synastria's reasons, even where QuestGPS has a reason of its own
 local _, why = A.CanTake(st, 783)
 check("turned off", why == R.SERVER)
