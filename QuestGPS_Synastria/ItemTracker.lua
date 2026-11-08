@@ -1,7 +1,7 @@
 local _, M = ...
 
 -- "Track in Item Tracker" in a quest's tracker menu: puts where the quest goes next (the creatures and objects of
--- its unfinished objectives, or its turn-in once it's done) on Synastria's own item tracker map, the way that
+-- its unfinished objectives, or its turn-in once it's done) on Synastria's own Item Tracker map, the way that
 -- tracker's quick-track does.
 
 local Q = M.Q
@@ -49,7 +49,8 @@ local function Track(list)
     if QueueMapMarkerUpdate then
         QueueMapMarkerUpdate(1)
     end
-    Q.Print(("Tracking %d in Synastria's item tracker."):format(#list))
+    Q.Print(#list == 1 and "Tracking 1 target in Synastria's Item Tracker."
+        or ("Tracking %d targets in Synastria's Item Tracker."):format(#list))
 end
 
 Q.TrackerFrame.AddMenuOption(function(qid)

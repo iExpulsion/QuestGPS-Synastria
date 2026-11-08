@@ -16,7 +16,7 @@ table.insert(O.PAGES, {
             "Quests Synastria has turned off, or already counts as done, get no markers and stay out of routes. /qgps why says which.",
             Settings, "hideOff", M.Changed),
         O.Check("Mark Attunable Rewards",
-            "\"(attune)\" after quests with a reward your character can still attune, in tooltips and the tracker.",
+            "\"(Attune)\" after quests with a reward your character can still attune, in tooltips and the tracker.",
             Settings, "attuneBadge", M.Changed),
         O.Check("Ring Their Quest Givers", "A green ring around givers on the map and minimap with such a quest on offer.",
             Settings, "attuneRing", M.Changed),

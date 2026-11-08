@@ -1,5 +1,5 @@
 -- The Synastria module inside QuestGPS: the server's verdicts hide turned-off and done quests and let multi-class
--- quests through, attunable rewards get a badge, a ring and a route filter, the item tracker menu item tracks a
+-- quests through, attunable rewards get a badge, a ring and a route filter, the Item Tracker menu item tracks a
 -- quest's targets, Synastria's spawns place givers QuestGPS can't, and the options window gets a Synastria page
 
 local Q, M = NS, QuestGPSSynastria
@@ -62,9 +62,9 @@ M.db.hideOff = false
 check("option off", A.CanTake(st, 783) == true)
 M.db.hideOff = true
 
--- A quest with a reward still to attune gets "(attune)" and a green ring; attuned or unattunable ones don't count
+-- A quest with a reward still to attune gets "(Attune)" and a green ring; attuned or unattunable ones don't count
 local text, ring = Q.QuestBadge(7)
-check("attune badge", text:find("(attune)", 1, true) ~= nil and ring == M.ATTUNE, text)
+check("attune badge", text:find("(Attune)", 1, true) ~= nil and ring == M.ATTUNE, text)
 check("no attune", Q.QuestBadge(33) == "" and M.ToAttune(33) == 0)
 M.db.attuneRing = false
 check("ring off", select(2, Q.QuestBadge(7)) == nil)

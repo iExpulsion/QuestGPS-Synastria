@@ -1,6 +1,6 @@
 local ADDON, M = ...
 
--- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune, its item tracker and
+-- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune, its Item Tracker and
 -- its quest givers, through QuestGPS's module hooks (QuestGPS's docs/MODULES.md). Everything comes from the
 -- Synastria client's own functions; nothing is copied from its files.
 
@@ -9,7 +9,7 @@ M.Q = Q
 QuestGPSSynastria = M
 
 M.defaults = { hideOff = true, attuneBadge = true, attuneRing = true, attuneRoute = false }
--- the green of "(attune)" and the ring around givers with a reward to attune
+-- the green of "(Attune)" and the ring around givers with a reward to attune
 M.ATTUNE = { 0.37, 0.89, 0.42 }
 M.stats = { spawnsAdded = 0, startersAdded = 0 }
 

@@ -11,8 +11,8 @@ Synastria's own quest rules for [QuestGPS](https://github.com/iExpulsion/QuestGP
 ## What's Changed
 
 - **Quests Synastria turned off** get no markers and stay out of routes, and so do quests the server already counts as done. `/qgps why <quest>` says "is turned off on this server" or "is already done, by the server's count". Synastria's verdict also lets through quests for another class, since Synastria characters can have several.
-- **Rewards you can still attune.** Quests with a reward your character can attune and hasn't yet get a green "(attune)" in tooltips and the tracker, "(attune 2)" for two, and their givers a green ring on the map and minimap. Routes can stick to those quests.
-- **Item Tracker.** "Track in Item Tracker" in a quest's tracker menu puts where it goes next on Synastria's item tracker map: the creatures and objects of its unfinished objectives, or its turn-in once it's done.
+- **Rewards you can still attune.** Quests with a reward your character can attune and hasn't yet get a green "(Attune)" in tooltips and the tracker, "(Attune 2)" for two, and their givers a green ring on the map and minimap. Routes can stick to those quests.
+- **Item Tracker.** "Track in Item Tracker" in a quest's tracker menu puts where it goes next on Synastria's Item Tracker map: the creatures and objects of its unfinished objectives, or its turn-in once it's done.
 - **Synastria's quest givers.** Givers, turn-ins and targets AzerothCore's data has no spawns for are placed from Synastria's own, and quests whose starters can't be placed take Synastria's starters.
 
 `/qgpssyn` counts the quests turned off and what Synastria's data placed.

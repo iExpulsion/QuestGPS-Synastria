@@ -48,7 +48,7 @@ end
 
 Q.AddQuestBadge(function(qid)
     local n = (M.db.attuneBadge or M.db.attuneRing) and M.ToAttune(qid) or 0
-    local text = M.db.attuneBadge and n > 0 and ("|cff5fe36a(attune" .. (n > 1 and (" " .. n) or "") .. ")|r") or nil
+    local text = M.db.attuneBadge and n > 0 and ("|cff5fe36a(Attune" .. (n > 1 and (" " .. n) or "") .. ")|r") or nil
     return text, M.db.attuneRing and n > 0 and M.ATTUNE or nil
 end)
 
