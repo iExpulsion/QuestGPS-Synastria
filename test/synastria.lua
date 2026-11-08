@@ -73,6 +73,8 @@ M.db.attuneRing = true
 check("filter off", Q.Router.pickupFilters[1](33) == true)
 M.db.attuneRoute = true
 check("filter on", Q.Router.pickupFilters[1](33) == false and Q.Router.pickupFilters[1](7) == true)
+-- A Threat Within has nothing to attune but opens Kobold Camp Cleanup, which does, so the route takes it too
+check("chain kept", M.ToAttune(783) == 0 and Q.Router.pickupFilters[1](783) == true)
 M.db.attuneRoute = false
 
 -- Track in Item Tracker sends the kobolds of Kobold Camp Cleanup, then its turn-in once it's done

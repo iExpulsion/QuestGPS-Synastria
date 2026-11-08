@@ -21,7 +21,7 @@ table.insert(O.PAGES, {
         O.Check("Ring Their Quest Givers", "A green ring around givers on the map and minimap with such a quest on offer.",
             Settings, "attuneRing", M.Changed),
         O.Check("Routes Only for Attunes",
-            "Completionist Assist picks up only quests with a reward your character can still attune.", Settings,
+            "Completionist Assist picks up only quests with a reward your character can still attune, and the quests that lead to them.", Settings,
             "attuneRoute", function()
                 if Q.Router.active then
                     Q.Router.Update(true)

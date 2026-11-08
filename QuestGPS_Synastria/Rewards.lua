@@ -42,8 +42,57 @@ function M.ToAttune(qid)
     return counts[qid]
 end
 
+-- The quests each quest opens: those naming it as a previous quest (done, or taken for a negative ID), and its
+-- chain's next quest. Built once.
+local opens
+local function Opens(qid)
+    if not opens then
+        opens = {}
+        local QF = Q.Q
+        local function Link(from, to)
+            opens[from] = opens[from] or {}
+            table.insert(opens[from], to)
+        end
+        for id, q in pairs(Q.Data.quests) do
+            for _, p in ipairs(q[QF.PREV] or {}) do
+                Link(math.abs(p), id)
+            end
+            if (q[QF.NEXT_CHAIN] or 0) > 0 then
+                Link(id, q[QF.NEXT_CHAIN])
+            end
+        end
+    end
+    return opens[qid] or {}
+end
+
+-- Whether a later quest is one the character's race can take
+local function ForRace(qid)
+    local q = Q.Data.quests[qid]
+    local races = q and q[Q.Q.RACES] or 0
+    return q ~= nil and (races <= 0 or bit.band(races, Q.Player.state.race or 0) ~= 0)
+end
+
+-- Whether a quest, or one further down the chains it opens, has a reward still to attune; kept for a minute like
+-- the counts. A quest is marked false while its chain is followed, so loops end.
+local leads, leadsAt = {}, {}
+function M.LeadsToAttune(qid)
+    local now = GetTime()
+    if leads[qid] == nil or now - leadsAt[qid] > KEEP then
+        leads[qid], leadsAt[qid] = false, now
+        local found = M.ToAttune(qid) > 0
+        for _, nextId in ipairs(Opens(qid)) do
+            if not found and ForRace(nextId) then
+                found = M.LeadsToAttune(nextId)
+            end
+        end
+        leads[qid] = found
+    end
+    return leads[qid]
+end
+
 function M.ForgetAttunes()
     counts, countedAt = {}, {}
+    leads, leadsAt = {}, {}
 end
 
 Q.AddQuestBadge(function(qid)
@@ -52,6 +101,7 @@ Q.AddQuestBadge(function(qid)
     return text, M.db.attuneRing and n > 0 and M.ATTUNE or nil
 end)
 
+-- With Routes Only for Attunes, routes pick up quests with a reward to attune and the quests leading to them
 Q.Router.AddPickupFilter(function(qid)
-    return not M.db.attuneRoute or M.ToAttune(qid) > 0
+    return not M.db.attuneRoute or M.LeadsToAttune(qid)
 end)

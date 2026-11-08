@@ -24,7 +24,7 @@ On the Synastria page of QuestGPS's options (`/qgps`):
 - **Hide Quests Turned Off** (on)
 - **Mark Attunable Rewards** (on)
 - **Ring Their Quest Givers** (on)
-- **Routes Only for Attunes:** Completionist Assist picks up only quests with a reward to attune (off).
+- **Routes Only for Attunes:** Completionist Assist picks up only quests with a reward to attune, and the quests in a chain that lead to one (off).
 
 ## Tests
 
