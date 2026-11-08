@@ -1,8 +1,8 @@
 local ADDON, M = ...
 
--- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune, its Item Tracker and
--- its quest givers, through QuestGPS's module hooks (QuestGPS's docs/MODULES.md). Everything comes from the
--- Synastria client's own functions; nothing is copied from its files.
+-- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune and its quest givers,
+-- through QuestGPS's module hooks (QuestGPS's docs/MODULES.md). Everything comes from the Synastria client's own
+-- functions; nothing is copied from its files.
 
 local Q = QuestGPS
 M.Q = Q

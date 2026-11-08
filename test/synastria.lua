@@ -1,6 +1,5 @@
 -- The Synastria module inside QuestGPS: the server's verdicts hide turned-off and done quests and let multi-class
--- quests through, attunable rewards get a badge, a ring and a route filter, the Item Tracker menu item tracks a
--- quest's targets, Synastria's spawns place givers QuestGPS can't, and the options window gets a Synastria page
+-- quests through, attunable rewards get a badge, a ring and a route filter, Synastria's spawns place givers QuestGPS can't, and the options window gets a Synastria page
 
 local Q, M = NS, QuestGPSSynastria
 local A, R = Q.Availability, Q.Availability.REASON
@@ -35,8 +34,6 @@ function Custom_GetObjLoc(t, id, i)
     if i then return unpack(list[i]) end
     return list and #list or 0, NAMES[id], 0
 end
-local tracked = {}
-function QuickTrackMapMarker(t, id) tracked[#tracked + 1] = t .. ":" .. id end
 
 local st = Q.Player.state
 st.level, st.race, st.class = 1, Q.RACE_BIT.Human, Q.CLASS_BIT.WARRIOR
@@ -83,18 +80,6 @@ check("filter on", Q.Router.pickupFilters[1](33) == false and Q.Router.pickupFil
 -- A Threat Within has nothing to attune but opens Kobold Camp Cleanup, which does, so the route takes it too
 check("chain kept", M.ToAttune(783) == 0 and Q.Router.pickupFilters[1](783) == true)
 M.db.attuneRoute = false
-
--- Track in Item Tracker sends the kobolds of Kobold Camp Cleanup, then its turn-in once it's done
-st.log[7] = Q.STATUS.INCOMPLETE
-st.objectives[7] = { { text = "Kobold Vermin slain: 2/8", type = "monster", done = false } }
-st.entries = { [7] = { index = 1, title = "Kobold Camp Cleanup", level = 2, header = "Elwynn Forest" } }
-local hook = Q.TrackerFrame.menuHooks[1]
-local item = hook(7)
-check("menu item", item and item.text == "Track in Item Tracker")
-item.action()
-check("tracks kobolds", tracked[1] == "0:6", tracked[1])
-st.log[7] = Q.STATUS.COMPLETE
-check("tracks turn-in", M.TrackTargets(7)[1][1] == 0 and M.TrackTargets(7)[1][2] == 197)
 
 -- Synastria's spawns place a giver QuestGPS has no record of, and a quest whose own starter can't be placed
 -- takes Synastria's starter
