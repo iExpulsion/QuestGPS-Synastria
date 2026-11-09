@@ -120,8 +120,8 @@ perkOn = true
 check("instant windrider", flightHook(90) == 0)
 perkOn = false
 
--- Warps: Westfall's is attuned and lands on the point itself; Thunder Bluff's is only learned and lands where it
--- was seen landing; Durotar's isn't learned. The warp's zone is matched like Synastria's frame does it.
+-- Warps: Westfall's is attuned and Thunder Bluff's learned, and both land where they were seen landing; Durotar's
+-- isn't learned. The warp's zone is matched like Synastria's frame does it.
 TPortData = {
     { index = 22, cat = 1, name = "Westfall", icon = 80589, map = "#" },
     { index = 36, cat = 2, name = "Thunder Bluff", icon = 80603, map = "#" },
@@ -143,31 +143,25 @@ function CustomTeleportDo(i) sent[#sent + 1] = "do:" .. i end
 function GetSpellInfo(id) return "Warp spell " .. id end
 check("warp zones", M.WarpArea(TPortData[1])[8] == "Westfall" and M.WarpArea(TPortData[2])[8] == "Thunder Bluff"
     and M.WarpArea(TPortData[4])[3] == "Stormwind", M.WarpArea(TPortData[4]) and M.WarpArea(TPortData[4])[3])
-local camp = { -10190, 1899 }
-local westfall = M.WarpOption(TPortData[1], 0, camp[1], camp[2])
-check("attuned lands on point", westfall and westfall.x == camp[1] and westfall.label == "Warp to Westfall"
-    and westfall.seconds > 10)
+-- A warp isn't offered until it has been seen landing, attuned or not; a cast of its spell teaches where
+check("attuned unknown", M.WarpOption(TPortData[1], 0) == nil)
+check("learned unknown", M.WarpOption(TPortData[2], 1) == nil)
+check("unlearned", M.WarpOption(TPortData[3], 1) == nil)
+Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80589")
+M.WarpLanded(-10500, 1050, 0)
+local westfall = M.WarpOption(TPortData[1], 0)
+check("attuned lands where seen", westfall and westfall.x == -10500 and westfall.label == "Warp to Westfall"
+    and westfall.seconds > 10, westfall and westfall.x)
+-- Casting it is Synastria's own warp, never one aimed at a point
 westfall.cast()
-check("attuned cast", sent[1] and sent[1]:find("^11:3:22 0%.%d+ 0%.%d+ 0$") ~= nil, sent[1])
--- Refused for want of ground, the warp tries the spots around its target in turn, each a new place, hiding the
--- refusal from chat; other system messages are left alone. Once every spot is tried it says so and stops.
-local refusal = "Couldn't find a valid location to warp to!"
-check("other messages alone", M.Refused("You have learned a new spell.") == false and #sent == 1)
-check("retries", M.Refused(refusal) == true and #sent == 2 and sent[2] ~= sent[1] and M.Retrying(), sent[2])
-local spots = M.RETRY_RINGS * M.RETRY_DIRECTIONS
-for _ = 1, spots do M.Refused(refusal) end
-check("gives up", not M.Retrying() and #sent <= spots + 1 and M.Refused(refusal) == false, #sent)
--- A learned warp isn't offered until it has been seen landing; a cast of its spell teaches where
-check("learned unknown", M.WarpOption(TPortData[2], 1, -1197, 26) == nil)
-check("unlearned", M.WarpOption(TPortData[3], 1, 300, -4700) == nil)
-M.WarpLanded(-1280, 130, 1)
-check("not learned from attuned", M.charDb.warpLandings[22] == nil)
+check("attuned cast", sent[#sent] == "do:22" and #sent == 1, sent[#sent])
 Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80603")
 M.WarpLanded(-1280, 130, 1)
-local bluff = M.WarpOption(TPortData[2], 1, -1197, 26)
+local bluff = M.WarpOption(TPortData[2], 1)
 check("learned lands where seen", bluff and bluff.x == -1280 and bluff.y == 130, bluff and bluff.x)
 bluff.cast()
 check("learned cast", sent[#sent] == "do:36")
+check("never aimed", not table.concat(sent, ","):find("11:3"))
 -- The travel hook lists them, and not with Use Warps off
 check("hook", #Q.Travel.Teleports(1, -1197, 26) == 1)
 M.db.warps = false
