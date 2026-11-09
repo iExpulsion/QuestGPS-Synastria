@@ -94,6 +94,23 @@ local starters = Q.Data.quests[990101][Q.Q.START_NPCS]
 check("starter added", starters[2] == 990004 and #Q.Spawns.Unpack(Q.Data.npcs[990004][Q.NPC.SPAWNS][0]) == 4)
 check("known spawns untouched", M.stats.spawnsAdded == 2, M.stats.spawnsAdded)
 
+-- A quest picked up mid-session whose target only Synastria places: the markers are worked out again once it's placed
+SPAWNS[990005] = { { 0, -8960, -160 } }
+NAMES[990005] = "Synastria Target"
+Q.Data.quests[990102] = { "Hunt Quest", 5, 1, 0, 12, 0, 0, 0, { 990002 }, [Q.Q.NPC_OBJECTIVES] = { { 990005, 1, 0 } } }
+function Custom_IsObjLocLoaded() return true end
+local markersChanged, realInvalidate = 0, Q.MapPins.Invalidate
+Q.MapPins.Invalidate = function() markersChanged = markersChanged + 1 realInvalidate() end
+st.log[990102] = Q.STATUS.INCOMPLETE
+Q.Fire("QGPS_STATE_CHANGED")
+local withPlacing = markersChanged
+Q.Fire("QGPS_STATE_CHANGED")
+local without = markersChanged - withPlacing
+-- QuestGPS invalidates on every state change; placing a new spawn adds more, after the spawn is in
+check("mid-session target placed", Q.Data.npcs[990005] ~= nil and withPlacing > without, withPlacing .. " vs " .. without)
+Q.MapPins.Invalidate = realInvalidate
+st.log[990102] = nil
+
 -- Instant Windrider makes flights instant only while the perk is on
 local flightHook = Q.Travel.flightTimeHooks[#Q.Travel.flightTimeHooks]
 local perkOn = false

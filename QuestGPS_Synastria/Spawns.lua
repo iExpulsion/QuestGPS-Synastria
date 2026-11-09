@@ -77,8 +77,9 @@ function M.FillAll()
     end
 end
 
--- The objective targets of the quests in the log, as they come
+-- The objective targets of the quests in the log, as they come; true when one was newly placed
 function M.FillLog()
+    local added = M.stats.spawnsAdded
     for qid in pairs(Q.Player.state.log) do
         for _, t in ipairs(Q.Data.quests[qid] and Q.Objectives.Targets(qid) or {}) do
             for _, s in ipairs(t.sources or {}) do
@@ -86,6 +87,7 @@ function M.FillLog()
             end
         end
     end
+    return M.stats.spawnsAdded > added
 end
 
 Q.On("PLAYER_LOGIN", function()
@@ -97,7 +99,7 @@ Q.On("PLAYER_LOGIN", function()
 end)
 
 Q.On("QGPS_STATE_CHANGED", function()
-    if Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() then
-        M.FillLog()
+    if Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() and M.FillLog() then
+        Q.MapPins.Invalidate()
     end
 end)
