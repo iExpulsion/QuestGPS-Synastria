@@ -166,7 +166,7 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Other" and #settings == 5 and settings[1].get() == true)
+check("options page", page and page.group == "Modules" and #settings == 5 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
 M.db.attuneRing = false
 for _, s in ipairs(settings) do s.reset() end

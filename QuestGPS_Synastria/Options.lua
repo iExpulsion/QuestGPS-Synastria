@@ -10,7 +10,7 @@ local function Settings()
 end
 
 table.insert(O.PAGES, {
-    key = "synastria", title = "Synastria", group = "Other",
+    key = "synastria", title = "Synastria", group = "Modules",
     settings = {
         O.Section("Quests"),
         O.Check("Hide Quests Turned Off",
