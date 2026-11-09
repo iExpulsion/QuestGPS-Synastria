@@ -92,7 +92,8 @@ function M.TeleportDone(index)
         M.WatchWarp(index)
     end
 end
--- CustomTeleportDo is defined by Synastria's own UI code, which runs after addons load
+-- CustomTeleportDo is defined by Synastria's own UI code, which runs after login (even after a /reload, while its
+-- quest data is already there); SynastriaSafeInvoke calls a global by name once that code has run
 local hooked = false
 function M.HookTeleport()
     if not hooked and CustomTeleportDo then
@@ -100,8 +101,11 @@ function M.HookTeleport()
         hooksecurefunc("CustomTeleportDo", M.TeleportDone)
     end
 end
+QuestGPSSynastria_HookTeleport = M.HookTeleport
+if SynastriaSafeInvoke then
+    SynastriaSafeInvoke("QuestGPSSynastria_HookTeleport")
+end
 table.insert(M.onReady, M.HookTeleport)
-Q.On("PLAYER_LOGIN", M.HookTeleport)
 local warpBySpell
 Q.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
     if not warpBySpell and TPortData then
