@@ -22,15 +22,16 @@ Q.Travel.AddFlightTime(function(seconds)
 end)
 
 -- The zone map a warp goes to, matched the way Synastria's own warp frame does: TPortData's map name ("#" for
--- the zone name without spaces or apostrophes, "$" for its first word) against the map's internal name
-local warpArea
+-- the zone name without spaces or apostrophes, "$" for its first word) against the map's internal name. Also
+-- gives that map's key (GetCurrentMapAreaID's numbering).
+local warpArea, warpKey
 function M.WarpArea(warp)
     if not warpArea then
-        warpArea = {}
+        warpArea, warpKey = {}, {}
         local byName = {}
-        for _, area in pairs(Q.Data.maps) do
+        for id, area in pairs(Q.Data.maps) do
             if area[2] ~= 0 then
-                byName[area[3]:upper()] = area
+                byName[area[3]:upper()] = id
             end
         end
         for _, w in ipairs(TPortData or {}) do
@@ -40,10 +41,12 @@ function M.WarpArea(warp)
             elseif name == "$" then
                 name = (w.name:match("^(%S+)") or w.name):gsub("'", "")
             end
-            warpArea[w.index] = name and byName[name:upper()] or false
+            local id = name and byName[name:upper()]
+            warpArea[w.index] = id and Q.Data.maps[id] or false
+            warpKey[w.index] = id and id + 1 or false
         end
     end
-    return warpArea[warp.index] or nil
+    return warpArea[warp.index] or nil, warpKey[warp.index] or nil
 end
 
 local function CastSeconds(map)
@@ -134,6 +137,26 @@ Q.Travel.AddTeleports(function(map)
     end
     return list
 end)
+
+-- A learned warp into the zone, for the button beside the arrow: offered whether or not QuestGPS knows where it
+-- lands, so the first click also teaches it
+function M.WarpShortcut(zoneKey)
+    local shortcut
+    for _, w in ipairs(M.db.warps and CustomHasTeleport and TPortData or {}) do
+        local _, key = M.WarpArea(w)
+        if not shortcut and key == zoneKey and CustomHasTeleport(w.index) >= 1 then
+            local _, _, icon = GetSpellInfo(w.icon)
+            shortcut = { key = "warp" .. w.index, label = "Warp to " .. w.name, icon = icon,
+                cast = function()
+                    M.WatchWarp(w.index)
+                    CustomTeleportDo(w.index)
+                end }
+        end
+    end
+    return shortcut
+end
+
+Q.Travel.AddShortcuts(M.WarpShortcut)
 
 -- Synastria's Dungeon Finder queues a lone player straight in, so the queue is a way to a dungeon's or raid's door
 -- like a warp: a route heading to one can queue rather than travel there. Seconds for the queue to pop and load.

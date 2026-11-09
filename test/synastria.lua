@@ -168,6 +168,20 @@ M.db.warps = false
 check("warps off", #Q.Travel.Teleports(1, -1197, 26) == 0)
 M.db.warps = true
 
+-- The arrow's warp button: any learned warp into the zone, landing known or not; none for an unlearned one, and
+-- none with Use Warps off
+local _, durotarKey = M.WarpArea(TPortData[3])
+local _, bluffKey = M.WarpArea(TPortData[2])
+M.charDb.warpLandings[36] = nil
+local short = Q.Travel.Shortcut(bluffKey)
+check("shortcut without landing", short and short.label == "Warp to Thunder Bluff", short and short.label)
+short.cast()
+check("shortcut casts", sent[#sent] == "do:36")
+check("no shortcut unlearned", Q.Travel.Shortcut(durotarKey) == nil)
+M.db.warps = false
+check("no shortcut warps off", Q.Travel.Shortcut(bluffKey) == nil)
+M.db.warps = true
+
 -- A warp cast from Synastria's own frame (CustomTeleportDo, hooked) is learned: the loading screen's long first
 -- frame doesn't use up the watch, and the warp spell's own event arriving after the jump doesn't restart it
 M.TeleportDone(40)
