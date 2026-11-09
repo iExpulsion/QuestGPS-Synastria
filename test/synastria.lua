@@ -168,6 +168,21 @@ M.db.warps = false
 check("warps off", #Q.Travel.Teleports(1, -1197, 26) == 0)
 M.db.warps = true
 
+-- A warp cast from Synastria's own frame (CustomTeleportDo, hooked) is learned: the loading screen's long first
+-- frame doesn't use up the watch, and the warp spell's own event arriving after the jump doesn't restart it
+M.TeleportDone(40)
+local tick = M.watch:GetScript("OnUpdate")
+tick(M.watch, 45)
+check("watch outlasts loading", M.watch:IsShown())
+function GetCurrentMapAreaID() return 5 end
+function GetPlayerMapPosition() return 0.5, 0.5 end
+Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80607")
+tick(M.watch, 0.1)
+local durotar = M.charDb.warpLandings[40]
+check("frame warp learned", durotar and durotar[1] == 1 and not M.watch:IsShown(), durotar and durotar[1])
+function GetCurrentMapAreaID() return 31 end
+function GetPlayerMapPosition() return zx, zy end
+
 -- The solo queue is a way to Scarlet Monastery's Library door: queuing for the Library, unless it's locked or the
 -- setting is off; somewhere that isn't a door gets nothing
 local library = Q.Data.wings[189][4]

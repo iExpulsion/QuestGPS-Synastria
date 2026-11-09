@@ -13,7 +13,9 @@ M.WARP_CAST = 10
 M.WARP_LOADING = 8
 -- Yards the player has to move in one go to count as having warped
 local WARP_JUMP = 100
-local WARP_WATCH = 30
+-- Seconds a cast warp is watched for, counting no more than WARP_FRAME of any one frame: the first frame after a
+-- loading screen spans the whole load
+M.WARP_WATCH, M.WARP_FRAME = 60, 0.5
 
 Q.Travel.AddFlightTime(function(seconds)
     return GetPerkActive and GetPerkActive(INSTANT_WINDRIDER) and 0 or seconds
@@ -68,18 +70,28 @@ function M.WarpLanded(x, y, map)
 end
 
 watch:SetScript("OnUpdate", function(self, elapsed)
-    since = since + elapsed
+    since = since + math.min(elapsed, M.WARP_FRAME)
     local x, y, map = Q.Position.Player()
     local jumped = x and fromX and (map ~= fromMap or Q.Route.Distance(x, y, fromX, fromY) > WARP_JUMP)
     if jumped then
         M.WarpLanded(x, y, map)
-    elseif since > WARP_WATCH then
+    elseif since > M.WARP_WATCH then
         pending = nil
         self:Hide()
     end
 end)
+M.watch = watch
 
--- A warp the player cast without QuestGPS is learned too, by its spell's name
+-- A warp cast without QuestGPS is learned too: Synastria's warp frame and other warp addons all cast through
+-- CustomTeleportDo, and a warp spell cast some other way is known by its name
+function M.TeleportDone(index)
+    if index then
+        M.WatchWarp(index)
+    end
+end
+if CustomTeleportDo then
+    hooksecurefunc("CustomTeleportDo", M.TeleportDone)
+end
 local warpBySpell
 Q.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
     if not warpBySpell then
@@ -92,7 +104,7 @@ Q.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
         end
     end
     local index = unit == "player" and warpBySpell[spell]
-    if index then
+    if index and pending ~= index then
         M.WatchWarp(index)
     end
 end)
