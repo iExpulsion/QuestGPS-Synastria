@@ -132,6 +132,14 @@ check("attuned lands on point", westfall and westfall.x == camp[1] and westfall.
     and westfall.seconds > 10)
 westfall.cast()
 check("attuned cast", sent[1] and sent[1]:find("^11:3:22 0%.%d+ 0%.%d+ 0$") ~= nil, sent[1])
+-- Refused for want of ground, the warp tries the spots around its target in turn, each a new place, hiding the
+-- refusal from chat; other system messages are left alone. Once every spot is tried it says so and stops.
+local refusal = "Couldn't find a valid location to warp to!"
+check("other messages alone", M.Refused("You have learned a new spell.") == false and #sent == 1)
+check("retries", M.Refused(refusal) == true and #sent == 2 and sent[2] ~= sent[1] and M.Retrying(), sent[2])
+local spots = M.RETRY_RINGS * M.RETRY_DIRECTIONS
+for _ = 1, spots do M.Refused(refusal) end
+check("gives up", not M.Retrying() and #sent <= spots + 1 and M.Refused(refusal) == false, #sent)
 -- A learned warp isn't offered until it has been seen landing; a cast of its spell teaches where
 check("learned unknown", M.WarpOption(TPortData[2], 1, -1197, 26) == nil)
 check("unlearned", M.WarpOption(TPortData[3], 1, 300, -4700) == nil)
