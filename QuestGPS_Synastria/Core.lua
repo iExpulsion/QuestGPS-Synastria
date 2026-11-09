@@ -8,7 +8,8 @@ local Q = QuestGPS
 M.Q = Q
 QuestGPSSynastria = M
 
-M.defaults = { hideOff = true, attuneBadge = true, attuneRing = true, attuneRoute = false, warps = true }
+M.defaults = { hideOff = true, attuneBadge = true, attuneRing = true, attuneRoute = false, warps = true,
+    soloQueue = true }
 -- the green of "(Attunable)" and the ring around givers with a reward to attune
 M.ATTUNE = { 0.37, 0.89, 0.42 }
 M.stats = { spawnsAdded = 0, startersAdded = 0 }

@@ -157,7 +157,20 @@ M.db.warps = false
 check("warps off", #Q.Travel.Teleports(1, -1197, 26) == 0)
 M.db.warps = true
 
--- The options window has a Synastria page with the module's five settings
+-- The solo queue is a way to Scarlet Monastery's Library door: queuing for the Library, unless it's locked or the
+-- setting is off; somewhere that isn't a door gets nothing
+local library = Q.Data.wings[189][4]
+local qopt = M.QueueOption(library[5], library[6], library[7])
+check("solo queue", qopt and qopt.label == "Queue for Scarlet Monastery - Library" and qopt.cast ~= nil, qopt and qopt.label)
+check("not a door", M.QueueOption(0, -8933, -136) == nil)
+LFGLockList = { [library[1]] = 1 }
+check("locked queue", M.QueueOption(library[5], library[6], library[7]) == nil)
+LFGLockList = nil
+M.db.soloQueue = false
+check("solo queue off", M.QueueOption(library[5], library[6], library[7]) == nil)
+M.db.soloQueue = true
+
+-- The options window has a Synastria page with the module's six settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
@@ -166,7 +179,7 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Modules" and #settings == 5 and settings[1].get() == true)
+check("options page", page and page.group == "Modules" and #settings == 6 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
 M.db.attuneRing = false
 for _, s in ipairs(settings) do s.reset() end

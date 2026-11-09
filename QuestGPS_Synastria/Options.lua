@@ -37,5 +37,13 @@ table.insert(O.PAGES, {
                     Q.Router.Update(true)
                 end
             end),
+        O.Check("Use Solo Queue",
+            "Routes to a quest inside a dungeon or raid queue you into it on your own through the Dungeon Finder "
+                .. "when that's quicker than going to its door: click the arrow to queue.", Settings,
+            "soloQueue", function()
+                if Q.Router.active then
+                    Q.Router.Update(true)
+                end
+            end),
     },
 })

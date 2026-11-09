@@ -202,3 +202,23 @@ Q.Travel.AddTeleports(function(map, x, y)
     end
     return list
 end)
+
+-- Synastria's Dungeon Finder queues a lone player straight in, so the queue is a way to a dungeon's or raid's door
+-- like a warp: a route heading to one can queue rather than travel there. Seconds for the queue to pop and load.
+M.QUEUE_SECONDS = 20
+
+function M.QueueOption(map, x, y)
+    local wing = M.db.soloQueue and Q.Spawns.WingAt(map, x, y)
+    local locked = wing and LFGLockList and LFGLockList[wing[1]]
+    local option
+    if wing and not locked then
+        option = { key = "queue" .. wing[1], label = "Queue for " .. wing[2], seconds = M.QUEUE_SECONDS, map = map,
+            x = x, y = y, hint = "Click to Queue", cast = function() Q.Travel.Queue(wing) end }
+    end
+    return option
+end
+
+Q.Travel.AddTeleports(function(map, x, y)
+    local option = M.QueueOption(map, x, y)
+    return option and { option } or nil
+end)
