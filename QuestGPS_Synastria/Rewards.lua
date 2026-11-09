@@ -9,7 +9,7 @@ local Q = M.Q
 -- Whether the item source data and the attune check are both there yet; counts made before then would be kept
 -- as zeros
 function M.CanCount()
-    return CanAttuneItemHelper ~= nil and ItemLocIsLoaded ~= nil and (ItemLocIsLoaded() or 0) ~= 0
+    return CanAttuneItemHelper ~= nil and ItemLocIsLoaded ~= nil and (ItemLocIsLoaded() or 0) > 0
 end
 
 local rewardItems = {}
@@ -97,6 +97,7 @@ end
 function M.ForgetAttunes()
     counts, countedAt = {}, {}
     leads, leadsAt = {}, {}
+    opens = nil
 end
 table.insert(M.onReady, M.ForgetAttunes)
 

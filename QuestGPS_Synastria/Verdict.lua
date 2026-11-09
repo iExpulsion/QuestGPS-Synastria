@@ -30,19 +30,23 @@ function M.Accept(id)
     return Custom_GetQuestCanAccept and M.Ready() and Custom_GetQuestCanAccept(id)
 end
 
--- Once the data comes in, the module's onReady functions run and markers, routes and the tracker are worked out
--- again with it. A state change or a check every two seconds after login notices; the check stops once it has.
+-- Once the data is in, the module's onReady functions run once and markers, routes and the tracker are worked out
+-- again with it. On Synastria that waits for SynastriaSafeInvoke too: Synastria's own Lua (CustomTeleportDo,
+-- CanAttuneItemHelper, ShouldAutoAcceptQuest) and its data flags come in a different order on a login and a
+-- /reload, and the safe invoke is the one moment both are there. A state change, or a check every two seconds
+-- while waiting, notices the rest.
 M.onReady = {}
-local wasReady = false
+M.luaReady = SynastriaSafeInvoke == nil
+M.isReady = false
 function M.CheckReady()
-    if not wasReady and M.Ready() then
-        wasReady = true
+    if not M.isReady and M.luaReady and M.db and M.Ready() then
+        M.isReady = true
         for _, fn in ipairs(M.onReady) do
             fn()
         end
         M.Changed()
     end
-    return wasReady
+    return M.isReady
 end
 
 Q.On("QGPS_STATE_CHANGED", M.CheckReady)
@@ -62,7 +66,19 @@ waiting:SetScript("OnUpdate", function(self, elapsed)
         end
     end
 end)
-Q.On("PLAYER_LOGIN", function() waiting:Show() end)
+M.waiting = waiting
+
+function QuestGPSSynastria_OnReady()
+    M.luaReady = true
+    if not M.CheckReady() then
+        waiting:Show()
+    end
+end
+if SynastriaSafeInvoke then
+    SynastriaSafeInvoke("QuestGPSSynastria_OnReady")
+else
+    Q.On("PLAYER_LOGIN", function() waiting:Show() end)
+end
 
 -- QuestGPS's reason, corrected by Synastria's verdict:
 -- - quests in the log keep QuestGPS's reason, which knows them better;
@@ -88,3 +104,76 @@ function M.Verdict(state, id, reason)
 end
 
 Q.Availability.AddVerdict(M.Verdict)
+
+-- Custom_GetQuestData(quest) returns qflags (1 an Alliance quest, 2 a Horde quest, neither or both for anyone; 8
+-- invalid), a data mask, then the server's requirements; nil for a quest turned off
+local band = bit.band
+local SIDE = { Alliance = 1, Horde = 2 }
+
+function M.ForPlayer(qflags)
+    local faction = band(qflags, 3)
+    return band(qflags, 8) == 0 and (faction == 0 or band(faction, SIDE[UnitFactionGroup("player")] or 3) ~= 0)
+end
+
+-- Where the requirements after the data mask go in QuestGPS's quest records, in the order the server returns
+-- them. The maximum reputations that follow are left alone: QuestGPS keeps two kinds of pair in one list.
+local QF = Q.Q
+M.SERVER_FIELDS = { QF.RACES, QF.CLASSES, QF.MIN_LEVEL, QF.MAX_LEVEL, QF.EXCLUSIVE, QF.NEXT_CHAIN, QF.SKILL,
+    QF.SKILL_POINTS, QF.MIN_REP_FACTION, QF.MIN_REP_VALUE }
+
+local function Signed(v)
+    return v >= 2147483648 and v - 4294967296 or v
+end
+
+-- The quest that `qid` leads straight on to moved from `from` to `to`: QuestGPS lists it under the new one's
+-- previous chain quests instead
+local function MoveChain(qid, from, to)
+    local quests = Q.Data.quests
+    local old = quests[from] and quests[from][QF.PREV_CHAIN]
+    if old then
+        for i = #old, 1, -1 do
+            if old[i] == qid then
+                table.remove(old, i)
+            end
+        end
+        quests[from][QF.PREV_CHAIN] = old[1] and old or nil
+    end
+    local target = quests[to]
+    if target then
+        target[QF.PREV_CHAIN] = target[QF.PREV_CHAIN] or {}
+        table.insert(target[QF.PREV_CHAIN], qid)
+    end
+end
+
+-- Puts the server's requirements (the returns after qflags and the data mask) into a quest's record where the
+-- server sets one; true when any changed
+function M.CopyRequirements(qid, q, ...)
+    local changed = false
+    for i, field in ipairs(M.SERVER_FIELDS) do
+        local v = select(i, ...)
+        local value = v and v ~= 0 and Signed(v)
+        if value and q[field] ~= value then
+            if field == QF.NEXT_CHAIN then
+                MoveChain(qid, q[field], value)
+            end
+            q[field] = value
+            changed = true
+        end
+    end
+    M.stats.requirementsCopied = M.stats.requirementsCopied + (changed and 1 or 0)
+    return changed
+end
+
+-- Synastria's auto-accept perk asks ShouldAutoAcceptQuest(id, want) about each nearby quest twice a second, where
+-- `want` is the Item Tracker's quests (not to be changed); quests the active route picks up are accepted too
+local AutoAcceptBase
+local function AutoAccept(id, want)
+    return AutoAcceptBase(id, want) or (M.db.autoAccept and Q.Router.IsPlannedPickup(id))
+end
+function M.HookAutoAccept()
+    if not AutoAcceptBase and ShouldAutoAcceptQuest then
+        AutoAcceptBase = ShouldAutoAcceptQuest
+        ShouldAutoAcceptQuest = AutoAccept
+    end
+end
+table.insert(M.onReady, M.HookAutoAccept)

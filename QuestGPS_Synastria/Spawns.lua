@@ -68,12 +68,18 @@ local function FillQuest(qid, q)
     end
 end
 
--- Every quest Synastria runs, once its spawn data has loaded
+local function FillServerQuest(qid, q, qflags, _, ...)
+    if qflags and M.ForPlayer(qflags) then
+        M.CopyRequirements(qid, q, ...)
+        FillQuest(qid, q)
+    end
+end
+
+-- Every quest Synastria runs for the character's faction, once its spawn data has loaded: its requirements as
+-- the server has them, and its givers
 function M.FillAll()
     for qid, q in pairs(Q.Data.quests) do
-        if Custom_GetQuestData(qid) then
-            FillQuest(qid, q)
-        end
+        FillServerQuest(qid, q, Custom_GetQuestData(qid))
     end
 end
 
@@ -90,18 +96,19 @@ function M.FillLog()
     return M.stats.spawnsAdded > added
 end
 
--- FillAll needs both the spawn data and the server's quest data, which arrive after login in either order
+-- FillAll needs the module ready and the spawn data, which arrive after login in either order
 local filledAll = false
 function M.TryFillAll()
-    if not filledAll and M.Ready() and Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() then
+    if not filledAll and M.isReady and Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() then
         filledAll = true
         M.FillAll()
         M.FillLog()
+        Q.Availability.Reset()
+        M.ForgetAttunes()
         Q.MapPins.Invalidate()
     end
 end
 table.insert(M.onReady, M.TryFillAll)
-Q.On("PLAYER_LOGIN", M.TryFillAll)
 
 Q.On("QGPS_STATE_CHANGED", function()
     M.TryFillAll()

@@ -28,6 +28,9 @@ table.insert(O.PAGES, {
                     Q.Router.Update(true)
                 end
             end),
+        O.Check("Auto-Accept Route Quests",
+            "With Synastria's auto-accept perk on, quests your route picks up are accepted as you pass their givers, "
+                .. "like the quests in the Item Tracker.", Settings, "autoAccept", function() end),
         O.Section("Travel"),
         O.Check("Use Warps",
             "Routes warp when that's quicker, across your own zone or to another continent: click the arrow to "

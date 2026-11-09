@@ -1,6 +1,7 @@
 -- The Synastria module inside QuestGPS: the server's verdicts hide turned-off and done quests and let multi-class
 -- quests through, attunable rewards get a badge, a ring and a route filter, Synastria's spawns place givers QuestGPS
--- can't, Instant Windrider and warps speed up Route to Quest, and the options window gets a Synastria page
+-- can't and its requirements correct QuestGPS's, the auto-accept perk takes the route's quests, Instant Windrider
+-- and warps speed up Route to Quest, and the options window gets a Synastria page
 
 local Q, M = NS, QuestGPSSynastria
 local A, R = Q.Availability, Q.Availability.REASON
@@ -16,7 +17,16 @@ WorldMapFrame:Hide()
 -- multi-class, 33 refused for its previous quest; a custom giver and a custom starter only Synastria places
 local ACCEPT = { [783] = -4, [5261] = -3, [3101] = 1, [33] = -2, [7] = 1 }
 function Custom_GetQuestCanAccept(q) return ACCEPT[q] or 1 end
-function Custom_GetQuestData(q) return ACCEPT[q] ~= -4 and 5 or nil end
+-- Custom_GetQuestData's returns: qflags, data mask, races, classes, min and max level, exclusive group, next chain
+-- quest, skill and points, min reputation faction and value. 990103 is a Horde quest, 990104 invalid, 990105 has
+-- the server's own requirements (exclusive group -5 as an unsigned number), and 3101 keeps its paladin class mask.
+local QUEST_DATA = {
+    [990103] = { 6 }, [990104] = { 13 },
+    [990105] = { 5, 0, 1101, 0, 10, 0, 4294967291, 990100, 0, 0, 72, 3000 },
+    [3101] = { 5, 0, 0, 2 },
+}
+local VALID, NOTHING = { 5 }, {}
+function Custom_GetQuestData(q) return unpack(QUEST_DATA[q] or (ACCEPT[q] ~= -4 and VALID) or NOTHING) end
 function ItemLocIsLoaded() return 14 end
 local REWARDS = { [7] = { 100, 101 }, [33] = { 102 } }
 function ItemLocGetObjCount(_, q) return REWARDS[q] and #REWARDS[q] or 0 end
@@ -46,6 +56,9 @@ Custom_GetQuestData = function() return nil end
 check("waits for data", select(2, A.CanTake(st, 783)) ~= R.SERVER and not M.Ready())
 Custom_GetQuestData = questData
 check("data in", M.Ready())
+-- On Synastria the module also waits for SynastriaSafeInvoke to call its global, with the quest data in or not
+M.luaReady = false
+check("waits for safe invoke", type(QuestGPSSynastria_OnReady) == "function" and not M.CheckReady())
 -- /qgps debug map says whether the data is in, through QuestGPS's debug line hook
 check("debug line", Q.debugLines[#Q.debugLines]() == "Synastria's quest data is in.")
 
@@ -95,8 +108,13 @@ M.db.attuneRoute = false
 -- takes Synastria's starter
 Q.Data.quests[990100] = { "Custom Quest", 5, 1, 0, 12, 0, 0, 0, { 990002 } }
 Q.Data.quests[990101] = { "Moved Quest", 5, 1, 0, 12, 0, 0, 0, { 990003 } }
+-- A Horde quest and an invalid one whose givers only Synastria places, and a quest with the server's requirements
+Q.Data.quests[990103] = { "Horde Quest", 5, 1, 0, 12, 0, 0, 0, { 990006 } }
+Q.Data.quests[990104] = { "Invalid Quest", 5, 1, 0, 12, 0, 0, 0, { 990007 } }
+Q.Data.quests[990105] = { "Required Quest", 5, 1, 0, 12, 0, 0, 0, { 990002 } }
+SPAWNS[990006], SPAWNS[990007] = { { 0, -8970, -170 } }, { { 0, -8980, -180 } }
 -- At login the spawn data and Synastria's UI code aren't there yet, so nothing is filled or hooked; both happen
--- once the data is in, which a state change notices
+-- once SynastriaSafeInvoke calls the module's global, not on a state change before it
 local objLocLoaded = false
 function Custom_IsObjLocLoaded() return objLocLoaded end
 local hookedNames = {}
@@ -106,8 +124,12 @@ M.HookTeleport()
 check("no fill before spawn data", Q.Data.npcs[990002] == nil and #hookedNames == 0)
 objLocLoaded = true
 function CustomTeleportDo() end
+function ShouldAutoAcceptQuest(id, want) return want[id] end
+local stockAutoAccept = ShouldAutoAcceptQuest
 Q.Fire("QGPS_STATE_CHANGED")
-check("teleport hooked once ready", hookedNames[1] == "CustomTeleportDo" and #hookedNames == 1)
+check("state change waits for safe invoke", Q.Data.npcs[990002] == nil and #hookedNames == 0 and not M.isReady)
+QuestGPSSynastria_OnReady()
+check("teleport hooked once ready", hookedNames[1] == "CustomTeleportDo" and #hookedNames == 1 and M.isReady)
 M.TryFillAll()
 local giver = Q.Data.npcs[990002]
 check("custom giver placed", giver and giver[Q.NPC.NAME] == "Synastria Giver" and giver[Q.NPC.SPAWNS][0] ~= nil
@@ -117,6 +139,59 @@ check("starter added", starters[2] == 990004 and #Q.Spawns.Unpack(Q.Data.npcs[99
 check("known spawns untouched", M.stats.spawnsAdded == 2, M.stats.spawnsAdded)
 -- Filling runs once: a second try adds no starter twice
 check("filled once", #starters == 2)
+-- Quests for the other faction and invalid ones aren't filled
+check("faction and validity", Q.Data.npcs[990006] == nil and Q.Data.npcs[990007] == nil)
+
+-- The server's nonzero requirements replace QuestGPS's; zeros leave its own alone
+local QF = Q.Q
+local req = Q.Data.quests[990105]
+check("requirements copied", req[QF.RACES] == 1101 and req[QF.CLASSES] == 0 and req[QF.MIN_LEVEL] == 10
+    and req[QF.MAX_LEVEL] == 0 and req[QF.MIN_REP_FACTION] == 72 and req[QF.MIN_REP_VALUE] == 3000)
+-- An unsigned exclusive group reads as the negative one it is
+check("signed group", req[QF.EXCLUSIVE] == -5, req[QF.EXCLUSIVE])
+-- A new next chain quest lists this one as its previous chain quest
+local prevChain = Q.Data.quests[990100][QF.PREV_CHAIN]
+check("chain linked", req[QF.NEXT_CHAIN] == 990100 and prevChain and prevChain[#prevChain] == 990105)
+-- The new minimum level is what refuses it now
+check("requirements used", select(2, A.CanTake(st, 990105)) == R.LEVEL_LOW)
+-- A paladin-only quest the server lists as paladin-only still passes for multi-class characters
+check("multi-class after copy", Q.Data.quests[3101][QF.CLASSES] == 2 and A.CanTake(st, 3101) == true)
+-- Quests left unfilled keep QuestGPS's own values
+check("others untouched", Q.Data.quests[990103][QF.RACES] == 0 and M.stats.requirementsCopied >= 1)
+
+-- Synastria's auto-accept takes the Item Tracker's quests as before, and quests the route picks up while the
+-- option is on
+check("auto-accept wrapped", ShouldAutoAcceptQuest ~= stockAutoAccept)
+local want = { [33] = true }
+local RT = Q.Router
+RT.active, RT.route, RT.skipped = true, { { key = "p7", kind = "pickup", qid = 7 } }, {}
+check("auto-accept tracker", ShouldAutoAcceptQuest(33, want) == true)
+check("auto-accept route", ShouldAutoAcceptQuest(7, want) == true and not ShouldAutoAcceptQuest(5261, want))
+M.db.autoAccept = false
+check("auto-accept off", not ShouldAutoAcceptQuest(7, want) and ShouldAutoAcceptQuest(33, want) == true)
+M.db.autoAccept = true
+-- Hooking again doesn't wrap the wrapper
+local wrapped = ShouldAutoAcceptQuest
+M.HookAutoAccept()
+check("auto-accept wrapped once", ShouldAutoAcceptQuest == wrapped)
+-- Asked twice a second for every nearby quest, it makes no garbage
+for _ = 1, 100 do ShouldAutoAcceptQuest(7, want) end
+collectgarbage("collect")
+collectgarbage("stop")
+local before = collectgarbage("count")
+for _ = 1, 7200 do
+    ShouldAutoAcceptQuest(7, want)
+    ShouldAutoAcceptQuest(8, want)
+end
+local made = collectgarbage("count") - before
+collectgarbage("restart")
+check("auto-accept makes none", made < 1, made)
+RT.active, RT.route = false, {}
+
+-- The item source data counts as loaded only for a positive ItemLocIsLoaded, as Synastria's own code reads it
+function ItemLocIsLoaded() return -1 end
+check("item data not loaded", not M.CanCount())
+function ItemLocIsLoaded() return 14 end
 
 -- A quest picked up mid-session whose target only Synastria places: the markers are worked out again once it's placed
 SPAWNS[990005] = { { 0, -8960, -160 } }
@@ -234,7 +309,7 @@ M.db.soloQueue = false
 check("solo queue off", M.QueueOption(library[5], library[6], library[7]) == nil)
 M.db.soloQueue = true
 
--- The options window has a Synastria page with the module's six settings
+-- The options window has a Synastria page with the module's seven settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
@@ -243,8 +318,8 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Modules" and #settings == 6 and settings[1].get() == true)
+check("options page", page and page.group == "Modules" and #settings == 7 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
-M.db.attuneRing = false
+M.db.attuneRing, M.db.autoAccept = false, false
 for _, s in ipairs(settings) do s.reset() end
-check("module reset", M.db.attuneRing == true and M.db.attuneRoute == false)
+check("module reset", M.db.attuneRing == true and M.db.attuneRoute == false and M.db.autoAccept == true)
