@@ -46,6 +46,8 @@ Custom_GetQuestData = function() return nil end
 check("waits for data", select(2, A.CanTake(st, 783)) ~= R.SERVER and not M.Ready())
 Custom_GetQuestData = questData
 check("data in", M.Ready())
+-- /qgps debug map says whether the data is in, through QuestGPS's debug line hook
+check("debug line", Q.debugLines[#Q.debugLines]() == "Synastria's quest data is in.")
 
 -- Turned off and done quests are refused for Synastria's reasons, even where QuestGPS has a reason of its own
 local _, why = A.CanTake(st, 783)
@@ -67,6 +69,13 @@ M.db.hideOff = false
 check("option off", A.CanTake(st, 783) == true)
 M.db.hideOff = true
 
+-- Before Synastria's attune check exists, nothing is counted, so no zero is kept for later
+local attuneHelper = CanAttuneItemHelper
+CanAttuneItemHelper = nil
+check("attunes wait for the API", M.ToAttune(7) == 0 and M.LeadsToAttune(7) == false)
+CanAttuneItemHelper = attuneHelper
+check("attunes counted once there", M.ToAttune(7) == 1)
+
 -- A quest with a reward still to attune gets "(Attunable)" and a green ring; attuned or unattunable ones don't count
 local text, ring = Q.QuestBadge(7)
 check("attune badge", text:find("(Attunable)", 1, true) ~= nil and ring == M.ATTUNE, text)
@@ -86,13 +95,28 @@ M.db.attuneRoute = false
 -- takes Synastria's starter
 Q.Data.quests[990100] = { "Custom Quest", 5, 1, 0, 12, 0, 0, 0, { 990002 } }
 Q.Data.quests[990101] = { "Moved Quest", 5, 1, 0, 12, 0, 0, 0, { 990003 } }
-M.FillAll()
+-- At login the spawn data and Synastria's UI code aren't there yet, so nothing is filled or hooked; both happen
+-- once the data is in, which a state change notices
+local objLocLoaded = false
+function Custom_IsObjLocLoaded() return objLocLoaded end
+local hookedNames = {}
+function hooksecurefunc(name) hookedNames[#hookedNames + 1] = name end
+M.TryFillAll()
+M.HookTeleport()
+check("no fill before spawn data", Q.Data.npcs[990002] == nil and #hookedNames == 0)
+objLocLoaded = true
+function CustomTeleportDo() end
+Q.Fire("QGPS_STATE_CHANGED")
+check("teleport hooked once ready", hookedNames[1] == "CustomTeleportDo" and #hookedNames == 1)
+M.TryFillAll()
 local giver = Q.Data.npcs[990002]
 check("custom giver placed", giver and giver[Q.NPC.NAME] == "Synastria Giver" and giver[Q.NPC.SPAWNS][0] ~= nil
     and giver[Q.NPC.QUEST_GIVER] == 1)
 local starters = Q.Data.quests[990101][Q.Q.START_NPCS]
 check("starter added", starters[2] == 990004 and #Q.Spawns.Unpack(Q.Data.npcs[990004][Q.NPC.SPAWNS][0]) == 4)
 check("known spawns untouched", M.stats.spawnsAdded == 2, M.stats.spawnsAdded)
+-- Filling runs once: a second try adds no starter twice
+check("filled once", #starters == 2)
 
 -- A quest picked up mid-session whose target only Synastria places: the markers are worked out again once it's placed
 SPAWNS[990005] = { { 0, -8960, -160 } }

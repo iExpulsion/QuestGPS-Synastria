@@ -92,21 +92,28 @@ function M.TeleportDone(index)
         M.WatchWarp(index)
     end
 end
-if CustomTeleportDo then
-    hooksecurefunc("CustomTeleportDo", M.TeleportDone)
+-- CustomTeleportDo is defined by Synastria's own UI code, which runs after addons load
+local hooked = false
+function M.HookTeleport()
+    if not hooked and CustomTeleportDo then
+        hooked = true
+        hooksecurefunc("CustomTeleportDo", M.TeleportDone)
+    end
 end
+table.insert(M.onReady, M.HookTeleport)
+Q.On("PLAYER_LOGIN", M.HookTeleport)
 local warpBySpell
 Q.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
-    if not warpBySpell then
+    if not warpBySpell and TPortData then
         warpBySpell = {}
-        for _, w in ipairs(TPortData or {}) do
+        for _, w in ipairs(TPortData) do
             local name = GetSpellInfo(w.icon)
             if name then
                 warpBySpell[name] = w.index
             end
         end
     end
-    local index = unit == "player" and warpBySpell[spell]
+    local index = unit == "player" and warpBySpell and warpBySpell[spell]
     if index and pending ~= index then
         M.WatchWarp(index)
     end

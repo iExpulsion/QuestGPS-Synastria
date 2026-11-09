@@ -30,18 +30,25 @@ function M.Accept(id)
     return Custom_GetQuestCanAccept and M.Ready() and Custom_GetQuestCanAccept(id)
 end
 
--- Once the data comes in, markers, routes and the tracker are worked out again with it. A state change or a check
--- every two seconds after login notices; the check stops once it has.
+-- Once the data comes in, the module's onReady functions run and markers, routes and the tracker are worked out
+-- again with it. A state change or a check every two seconds after login notices; the check stops once it has.
+M.onReady = {}
 local wasReady = false
 function M.CheckReady()
     if not wasReady and M.Ready() then
         wasReady = true
+        for _, fn in ipairs(M.onReady) do
+            fn()
+        end
         M.Changed()
     end
     return wasReady
 end
 
 Q.On("QGPS_STATE_CHANGED", M.CheckReady)
+Q.AddDebugLine(function()
+    return M.Ready() and "Synastria's quest data is in." or "Synastria's quest data hasn't come in yet."
+end)
 
 local waiting = CreateFrame("Frame")
 waiting:Hide()

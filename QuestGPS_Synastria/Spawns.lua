@@ -90,15 +90,21 @@ function M.FillLog()
     return M.stats.spawnsAdded > added
 end
 
-Q.On("PLAYER_LOGIN", function()
-    if Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() then
+-- FillAll needs both the spawn data and the server's quest data, which arrive after login in either order
+local filledAll = false
+function M.TryFillAll()
+    if not filledAll and M.Ready() and Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() then
+        filledAll = true
         M.FillAll()
         M.FillLog()
         Q.MapPins.Invalidate()
     end
-end)
+end
+table.insert(M.onReady, M.TryFillAll)
+Q.On("PLAYER_LOGIN", M.TryFillAll)
 
 Q.On("QGPS_STATE_CHANGED", function()
+    M.TryFillAll()
     if Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() and M.FillLog() then
         Q.MapPins.Invalidate()
     end

@@ -6,10 +6,16 @@ local _, M = ...
 
 local Q = M.Q
 
+-- Whether the item source data and the attune check are both there yet; counts made before then would be kept
+-- as zeros
+function M.CanCount()
+    return CanAttuneItemHelper ~= nil and ItemLocIsLoaded ~= nil and (ItemLocIsLoaded() or 0) ~= 0
+end
+
 local rewardItems = {}
 function M.RewardItems(qid)
     local items = rewardItems[qid]
-    if not items and ItemLocIsLoaded and ItemLocIsLoaded() then
+    if not items and M.CanCount() then
         items = {}
         for i = 1, ItemLocGetObjCount(2, qid) or 0 do
             local _, item = ItemLocGetObjAt(2, qid, i)
@@ -30,16 +36,14 @@ local counts, countedAt = {}, {}
 local KEEP = 60
 function M.ToAttune(qid)
     local now = GetTime()
-    if not counts[qid] or now - countedAt[qid] > KEEP then
+    if (not counts[qid] or now - countedAt[qid] > KEEP) and M.CanCount() then
         local n = 0
-        if CanAttuneItemHelper then
-            for _, item in ipairs(M.RewardItems(qid)) do
-                n = n + (M.StillToAttune(item) and 1 or 0)
-            end
+        for _, item in ipairs(M.RewardItems(qid)) do
+            n = n + (M.StillToAttune(item) and 1 or 0)
         end
         counts[qid], countedAt[qid] = n, now
     end
-    return counts[qid]
+    return counts[qid] or 0
 end
 
 -- The quests each quest opens: those naming it as a previous quest (done, or taken for a negative ID), and its
@@ -77,7 +81,7 @@ end
 local leads, leadsAt = {}, {}
 function M.LeadsToAttune(qid)
     local now = GetTime()
-    if leads[qid] == nil or now - leadsAt[qid] > KEEP then
+    if (leads[qid] == nil or now - leadsAt[qid] > KEEP) and M.CanCount() then
         leads[qid], leadsAt[qid] = false, now
         local found = M.ToAttune(qid) > 0
         for _, nextId in ipairs(Opens(qid)) do
@@ -87,13 +91,14 @@ function M.LeadsToAttune(qid)
         end
         leads[qid] = found
     end
-    return leads[qid]
+    return leads[qid] or false
 end
 
 function M.ForgetAttunes()
     counts, countedAt = {}, {}
     leads, leadsAt = {}, {}
 end
+table.insert(M.onReady, M.ForgetAttunes)
 
 Q.AddQuestBadge(function(qid)
     local n = (M.db.attuneBadge or M.db.attuneRing) and M.ToAttune(qid) or 0
