@@ -113,6 +113,11 @@ Q.Data.quests[990103] = { "Horde Quest", 5, 1, 0, 12, 0, 0, 0, { 990006 } }
 Q.Data.quests[990104] = { "Invalid Quest", 5, 1, 0, 12, 0, 0, 0, { 990007 } }
 Q.Data.quests[990105] = { "Required Quest", 5, 1, 0, 12, 0, 0, 0, { 990002 } }
 SPAWNS[990006], SPAWNS[990007] = { { 0, -8970, -170 } }, { { 0, -8980, -180 } }
+-- A giver that only spawns during a game event (the Darkmoon Faire's barkers), which Synastria's spawns list too
+Q.Data.quests[990106] = { "Event Quest", 5, 1, 0, 12, 0, 0, 0, { 990008 } }
+Q.Data.npcs[990008] = { "Event Giver", nil, 1, 1, nil, 1 }
+Q.Data.npcs[990008][Q.NPC.EVENT_SPAWNS] = { [71] = { [0] = "AAAAAA" } }
+SPAWNS[990008] = { { 0, -8990, -190 } }
 -- At login the spawn data and Synastria's UI code aren't there yet, so nothing is filled or hooked; both happen
 -- once SynastriaSafeInvoke calls the module's global, not on a state change before it
 local objLocLoaded = false
@@ -137,6 +142,8 @@ check("custom giver placed", giver and giver[Q.NPC.NAME] == "Synastria Giver" an
 local starters = Q.Data.quests[990101][Q.Q.START_NPCS]
 check("starter added", starters[2] == 990004 and #Q.Spawns.Unpack(Q.Data.npcs[990004][Q.NPC.SPAWNS][0]) == 4)
 check("known spawns untouched", M.stats.spawnsAdded == 2, M.stats.spawnsAdded)
+-- An event-only giver keeps its event spawns alone, so it shows only while the calendar runs its event
+check("event giver untouched", Q.Data.npcs[990008][Q.NPC.SPAWNS] == nil)
 -- Filling runs once: a second try adds no starter twice
 check("filled once", #starters == 2)
 -- Quests for the other faction and invalid ones aren't filled

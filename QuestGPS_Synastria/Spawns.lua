@@ -9,10 +9,13 @@ local Q = M.Q
 local QF, NPC, OBJ = Q.Q, Q.NPC, Q.OBJ
 local TYPE = { n = 0, o = 1 }
 
+-- Event spawns count: Synastria's spawn list has no events, so filling an event-only giver from it would show the
+-- giver all year
 local function HasSpawns(kind, id)
     local rec = (kind == "n" and Q.Data.npcs or Q.Data.objects)[id]
     local spawns = rec and rec[kind == "n" and NPC.SPAWNS or OBJ.SPAWNS]
-    return spawns ~= nil and next(spawns) ~= nil
+    local eventSpawns = rec and rec[kind == "n" and NPC.EVENT_SPAWNS or OBJ.EVENT_SPAWNS]
+    return (spawns ~= nil and next(spawns) ~= nil) or (eventSpawns ~= nil and next(eventSpawns) ~= nil)
 end
 
 local asked = {}
