@@ -172,10 +172,26 @@ local function AutoAccept(id, want)
     local routeOnly = M.db.autoAccept and M.db.autoAcceptRouteOnly
     return (M.db.autoAccept and Q.Router.IsPlannedPickup(id)) or (not routeOnly and AutoAcceptBase(id, want)) or false
 end
+-- Other addons replace the check without calling the one before (ScootsSpeedrun does, after QuestGPS has wrapped
+-- it), so it's checked every second and whatever is there now gets wrapped
 function M.HookAutoAccept()
-    if not AutoAcceptBase and ShouldAutoAcceptQuest then
+    if ShouldAutoAcceptQuest and ShouldAutoAcceptQuest ~= AutoAccept then
         AutoAcceptBase = ShouldAutoAcceptQuest
         ShouldAutoAcceptQuest = AutoAccept
     end
 end
-table.insert(M.onReady, M.HookAutoAccept)
+local rehook = CreateFrame("Frame")
+rehook:Hide()
+local sinceRehook = 0
+rehook:SetScript("OnUpdate", function(_, elapsed)
+    sinceRehook = sinceRehook + elapsed
+    if sinceRehook >= 1 then
+        sinceRehook = 0
+        M.HookAutoAccept()
+    end
+end)
+M.rehook = rehook
+table.insert(M.onReady, function()
+    M.HookAutoAccept()
+    rehook:Show()
+end)

@@ -181,6 +181,24 @@ M.db.autoAccept, M.db.autoAcceptRouteOnly = true, false
 local wrapped = ShouldAutoAcceptQuest
 M.HookAutoAccept()
 check("auto-accept wrapped once", ShouldAutoAcceptQuest == wrapped)
+-- Another addon replacing the check outright (as ScootsSpeedrun does) is wrapped again within a second: its picks
+-- still count, the route's are added, and Route Quests Only holds its picks back too
+ShouldAutoAcceptQuest = function(id, list) return list[id] or id == 44 end
+M.rehook:GetScript("OnUpdate")(M.rehook, 1)
+check("rewrapped after replace", ShouldAutoAcceptQuest == wrapped and ShouldAutoAcceptQuest(44, want) == true
+    and ShouldAutoAcceptQuest(7, want) == true)
+M.db.autoAcceptRouteOnly = true
+check("route only holds the other addon back", ShouldAutoAcceptQuest(44, want) == false)
+M.db.autoAcceptRouteOnly = false
+-- The once-a-second check makes no garbage
+local tick = M.rehook:GetScript("OnUpdate")
+collectgarbage("collect")
+collectgarbage("stop")
+local rehookBefore = collectgarbage("count")
+for _ = 1, 3600 do tick(M.rehook, 1) end
+local rehookMade = collectgarbage("count") - rehookBefore
+collectgarbage("restart")
+check("rehook check makes none", rehookMade < 1, rehookMade)
 -- Asked twice a second for every nearby quest, it makes no garbage
 for _ = 1, 100 do ShouldAutoAcceptQuest(7, want) end
 collectgarbage("collect")
