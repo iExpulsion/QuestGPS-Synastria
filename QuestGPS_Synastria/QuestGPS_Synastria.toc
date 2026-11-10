@@ -11,5 +11,6 @@ Core.lua
 Verdict.lua
 Rewards.lua
 Spawns.lua
+Bank.lua
 Travel.lua
 Options.lua

@@ -1,7 +1,8 @@
 -- The Synastria module inside QuestGPS: the server's verdicts hide turned-off and done quests and let multi-class
 -- quests through, attunable rewards get a badge, a ring and a route filter, Synastria's spawns place givers QuestGPS
 -- can't and its requirements correct QuestGPS's, the auto-accept perk takes the route's quests, Instant Windrider
--- and warps speed up Route to Quest, and the options window gets a Synastria page
+-- and warps speed up Route to Quest, Resource Bank stock counts as held, and the options window gets a Synastria
+-- page
 
 local Q, M = NS, QuestGPSSynastria
 local A, R = Q.Availability, Q.Availability.REASON
@@ -362,3 +363,17 @@ check("options page", page and page.group == "Modules" and #settings == 8 and se
 M.db.attuneRing, M.db.autoAccept = false, false
 for _, s in ipairs(settings) do s.reset() end
 check("module reset", M.db.attuneRing == true and M.db.attuneRoute == false and M.db.autoAccept == true)
+
+-- Resource Bank stock counts as held for a quest not yet in the log, so a route plans no stop to gather it; a
+-- quest in the log keeps following the log's own count
+local bank = { [2318] = 12 }
+GetCustomGameData = function(kind, id) return kind == 13 and bank[id] or 0 end
+local leather = Q.Objectives.Targets(768)[1]
+local fresh = { log = {} }
+check("bank counts as held", Q.Router.Held(fresh, 768, leather) and Q.Router.HeldCount(2318) == 12)
+bank[2318] = 11
+check("too few banked", not Q.Router.Held(fresh, 768, leather))
+bank[2318] = 12
+check("log quest not held", not Q.Router.Held({ log = { [768] = Q.STATUS.INCOMPLETE } }, 768, leather))
+GetCustomGameData = nil
+check("no bank before the API", Q.Router.HeldCount(2318) == 0)
