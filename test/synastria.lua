@@ -267,15 +267,22 @@ function CustomTeleportDo(i) sent[#sent + 1] = "do:" .. i end
 function GetSpellInfo(id) return "Warp spell " .. id end
 check("warp zones", M.WarpArea(TPortData[1])[8] == "Westfall" and M.WarpArea(TPortData[2])[8] == "Thunder Bluff"
     and M.WarpArea(TPortData[4])[3] == "Stormwind", M.WarpArea(TPortData[4]) and M.WarpArea(TPortData[4])[3])
--- A warp isn't offered until it has been seen landing, attuned or not; a cast of its spell teaches where
-check("attuned unknown", M.WarpOption(TPortData[1], 0) == nil)
-check("learned unknown", M.WarpOption(TPortData[2], 1) == nil)
+-- A learned warp never seen landing is offered as landing in the middle of its zone (marked estimated); an
+-- unlearned one isn't offered; a cast of its spell teaches where it really lands
+local function Middle(area) return (area[6] + area[7]) / 2, (area[4] + area[5]) / 2 end
+local guess = M.WarpOption(TPortData[1], 0)
+local wmx, wmy = Middle(M.WarpArea(TPortData[1]))
+check("attuned unknown: zone middle", guess and guess.estimated and guess.x == wmx and guess.y == wmy)
+local bluffGuess = M.WarpOption(TPortData[2], 1)
+check("learned unknown: zone middle", bluffGuess and bluffGuess.estimated and bluffGuess.map == 1)
 check("unlearned", M.WarpOption(TPortData[3], 1) == nil)
+-- So a quest on another continent gets Route to Quest from a learned warp before any landing is saved
+check("other continent before any landing", #Q.Travel.Teleports(1, -1197, 26) >= 1)
 Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80589")
 M.WarpLanded(-10500, 1050, 0)
 local westfall = M.WarpOption(TPortData[1], 0)
 check("attuned lands where seen", westfall and westfall.x == -10500 and westfall.label == "Warp to Westfall"
-    and westfall.seconds > 10, westfall and westfall.x)
+    and westfall.seconds > 10 and not westfall.estimated, westfall and westfall.x)
 -- Casting it is Synastria's own warp, never one aimed at a point
 westfall.cast()
 check("attuned cast", sent[#sent] == "do:22" and #sent == 1, sent[#sent])

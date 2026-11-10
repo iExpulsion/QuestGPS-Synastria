@@ -2,7 +2,8 @@ local _, M = ...
 
 -- Synastria's faster travel for Route to Quest: the Instant Windrider perk makes flights instant, and warps
 -- teleport to a zone. A warp is cast as Synastria's own warp frame casts it (CustomTeleportDo) and lands at the
--- server's spot (or the character's own mark), which QuestGPS learns the first time it sees that warp land.
+-- server's spot (or the character's own mark), which QuestGPS learns the first time it sees that warp land; until
+-- then it plans from the middle of the warp's zone.
 -- Synastria's developers asked that warps not be aimed at a point (NotifyServer(11, 3, ...)), so they never are.
 
 local Q = M.Q
@@ -118,16 +119,19 @@ Q.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
     end
 end)
 
--- One warp's way toward continent `map`, or nil when it doesn't land there, isn't learned, or hasn't been seen
--- landing yet
+-- One warp's way toward continent `map`, or nil when it doesn't land there or isn't learned. It lands where
+-- QuestGPS last saw it land; a warp never seen landing is planned from the middle of its zone (the client doesn't
+-- say where warps land), and the route is planned again from the real spot once it has.
 function M.WarpOption(warp, map)
     local area = M.WarpArea(warp)
     local level = area and area[1] == map and CustomHasTeleport(warp.index) or 0
-    local landing = level >= 1 and M.charDb.warpLandings[warp.index]
+    local seen = level >= 1 and M.charDb.warpLandings[warp.index]
+    local landing = seen and seen[1] == map and seen
+        or level >= 1 and { map, (area[6] + area[7]) / 2, (area[4] + area[5]) / 2 } or nil
     local option
-    if landing and landing[1] == map then
+    if landing then
         option = { key = "warp" .. warp.index, label = "Warp to " .. warp.name, seconds = CastSeconds(map),
-            map = map, x = landing[2], y = landing[3], hint = "Click to Warp" }
+            map = map, x = landing[2], y = landing[3], hint = "Click to Warp", estimated = not seen or nil }
         option.cast = function()
             M.WatchWarp(warp.index)
             CustomTeleportDo(warp.index)
