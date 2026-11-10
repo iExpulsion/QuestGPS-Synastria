@@ -170,6 +170,13 @@ check("auto-accept route", ShouldAutoAcceptQuest(7, want) == true and not Should
 M.db.autoAccept = false
 check("auto-accept off", not ShouldAutoAcceptQuest(7, want) and ShouldAutoAcceptQuest(33, want) == true)
 M.db.autoAccept = true
+-- Route Quests Only takes the route's pickups and nothing from the Item Tracker; it does nothing while
+-- Auto-Accept Route Quests is off
+M.db.autoAcceptRouteOnly = true
+check("route quests only", ShouldAutoAcceptQuest(7, want) == true and ShouldAutoAcceptQuest(33, want) == false)
+M.db.autoAccept = false
+check("route only needs auto-accept", ShouldAutoAcceptQuest(33, want) == true and not ShouldAutoAcceptQuest(7, want))
+M.db.autoAccept, M.db.autoAcceptRouteOnly = true, false
 -- Hooking again doesn't wrap the wrapper
 local wrapped = ShouldAutoAcceptQuest
 M.HookAutoAccept()
@@ -309,7 +316,7 @@ M.db.soloQueue = false
 check("solo queue off", M.QueueOption(library[5], library[6], library[7]) == nil)
 M.db.soloQueue = true
 
--- The options window has a Synastria page with the module's seven settings
+-- The options window has a Synastria page with the module's eight settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
@@ -318,7 +325,7 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Modules" and #settings == 7 and settings[1].get() == true)
+check("options page", page and page.group == "Modules" and #settings == 8 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
 M.db.attuneRing, M.db.autoAccept = false, false
 for _, s in ipairs(settings) do s.reset() end

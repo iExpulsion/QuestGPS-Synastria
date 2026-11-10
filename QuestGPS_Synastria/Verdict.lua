@@ -165,10 +165,12 @@ function M.CopyRequirements(qid, q, ...)
 end
 
 -- Synastria's auto-accept perk asks ShouldAutoAcceptQuest(id, want) about each nearby quest twice a second, where
--- `want` is the Item Tracker's quests (not to be changed); quests the active route picks up are accepted too
+-- `want` is the Item Tracker's quests (not to be changed); quests the active route picks up are accepted too, or
+-- with Route Quests Only, instead
 local AutoAcceptBase
 local function AutoAccept(id, want)
-    return AutoAcceptBase(id, want) or (M.db.autoAccept and Q.Router.IsPlannedPickup(id))
+    local routeOnly = M.db.autoAccept and M.db.autoAcceptRouteOnly
+    return (M.db.autoAccept and Q.Router.IsPlannedPickup(id)) or (not routeOnly and AutoAcceptBase(id, want)) or false
 end
 function M.HookAutoAccept()
     if not AutoAcceptBase and ShouldAutoAcceptQuest then

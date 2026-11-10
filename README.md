@@ -13,7 +13,7 @@ Synastria's own quest rules for [QuestGPS](https://github.com/iExpulsion/QuestGP
 - **Quests Synastria turned off** get no markers and stay out of routes, and so do quests the server already counts as done. `/qgps why <quest>` says "is turned off on this server" or "is already done, by the server's count". Synastria's verdict also lets through quests for another class, since Synastria characters can have several.
 - **Rewards you can still attune.** Quests with a reward your character can attune and hasn't yet get a green "(Attunable)" in tooltips and the tracker, "(2 Attunable)" for two, and their givers a green ring on the map and minimap. Routes can stick to those quests.
 - **Synastria's quest givers and requirements.** Givers, turn-ins and targets AzerothCore's data has no spawns for are placed from Synastria's own, and quests whose starters can't be placed take Synastria's starters, for your faction's quests. Where Synastria sets a quest's races, classes, levels, skill or reputation differently, QuestGPS goes by Synastria's.
-- **Auto-accepting route quests.** With Synastria's auto-accept perk on, quests your route picks up are accepted as you pass their givers, like the quests in the Item Tracker.
+- **Auto-accepting route quests.** With Synastria's auto-accept perk on, quests your route picks up are accepted as you pass their givers, like the quests in the Item Tracker. With Route Quests Only, the perk accepts just your route's quests and leaves the Item Tracker's alone.
 - **Warps and instant flights.** Route to Quest warps when that's quicker than riding or flying, even to another continent: the arrow says "Warp to Westfall", and clicking it casts the warp. A warp is cast just as Synastria's warp frame casts it, and lands at the server's spot or your mark, which QuestGPS learns the first time it sees that warp land, however you cast it; until then it isn't used. Routes through your own zone use one too when it saves 30 seconds on the way to the next stop. Whenever the arrow leads to another zone you have a warp to, that warp also sits as a button on the arrow's right, even before QuestGPS has seen where it lands or when a flight is quicker; casting it from there teaches QuestGPS its landing. With the Instant Windrider perk on, flights count as instant.
 - **Solo queue.** Synastria's Dungeon Finder takes you into a dungeon on your own, so Route to Quest can queue rather than travel to a dungeon or raid an objective is inside: the arrow says "Queue for Scarlet Monastery - Library", and clicking it queues for that wing.
 
@@ -28,6 +28,7 @@ On the Synastria page of QuestGPS's options (`/qgps`):
 - **Ring Their Quest Givers** (on)
 - **Routes Only for Attunes:** Completionist Assist picks up only quests with a reward to attune, and the quests in a chain that lead to one (off).
 - **Auto-Accept Route Quests** (on)
+  - **Route Quests Only:** the perk accepts only your route's quests, not the Item Tracker's (off).
 - **Use Warps** (on)
 - **Use Solo Queue** (on)
 
