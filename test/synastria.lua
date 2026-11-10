@@ -377,3 +377,23 @@ bank[2318] = 12
 check("log quest not held", not Q.Router.Held({ log = { [768] = Q.STATUS.INCOMPLETE } }, 768, leather))
 GetCustomGameData = nil
 check("no bank before the API", Q.Router.HeldCount(2318) == 0)
+
+-- Loot the auto-send perk banks brings no BAG_UPDATE: Synastria's bank refresh is hooked once its UI code is
+-- there, and a changed banked count of a log quest's item reads the log again
+function UpdateResourceSummary() end
+hookedNames = {}
+M.HookBank()
+M.HookBank()
+check("bank refresh hooked once", hookedNames[1] == "UpdateResourceSummary" and #hookedNames == 1)
+local readLog, reads = Q.Player.ReadLog, 0
+Q.Player.ReadLog = function() reads = reads + 1 end
+st.log[768] = Q.STATUS.INCOMPLETE
+bank = { [2318] = 3 }
+GetCustomGameData = function(kind, id) return kind == 13 and bank[id] or 0 end
+M.BankChanged()
+local first = reads
+M.BankChanged()
+bank[2318] = 4
+M.BankChanged()
+check("bank change rereads the log", first == 1 and reads == 2, first .. " " .. reads)
+Q.Player.ReadLog, st.log[768], GetCustomGameData = readLog, nil, nil
