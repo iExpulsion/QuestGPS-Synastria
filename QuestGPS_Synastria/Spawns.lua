@@ -91,7 +91,7 @@ function M.FillLog()
     local added = M.stats.spawnsAdded
     for qid in pairs(Q.Player.state.log) do
         for _, t in ipairs(Q.Data.quests[qid] and Q.Objectives.Targets(qid) or {}) do
-            for _, s in ipairs(t.sources or {}) do
+            for _, s in ipairs(Q.Objectives.Sources(t)) do
                 M.FillSpawns(s[1], s[2], false)
             end
         end
