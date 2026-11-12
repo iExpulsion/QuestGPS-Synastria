@@ -26,7 +26,12 @@ end
 Q.On("ADDON_LOADED", function(name)
     if name == ADDON then
         QuestGPSSynastriaDB = QuestGPSSynastriaDB or {}
-        QuestGPSSynastriaCharDB = QuestGPSSynastriaCharDB or {}
+        -- the per-character file follows the name, so a new character reusing a deleted one's name would inherit it
+        local guid = UnitGUID("player")
+        if not QuestGPSSynastriaCharDB or (guid and QuestGPSSynastriaCharDB.guid and QuestGPSSynastriaCharDB.guid ~= guid) then
+            QuestGPSSynastriaCharDB = {}
+        end
+        QuestGPSSynastriaCharDB.guid = guid or QuestGPSSynastriaCharDB.guid
         QuestGPSSynastriaCharDB.warpLandings = QuestGPSSynastriaCharDB.warpLandings or {}
         M.db, M.charDb = QuestGPSSynastriaDB, QuestGPSSynastriaCharDB
         for k, v in pairs(M.defaults) do
