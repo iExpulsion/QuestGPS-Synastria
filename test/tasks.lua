@@ -18,25 +18,28 @@ PerkMgrPerks = {
     [2] = { id = 2, name = "Arcane Edge", levels = { 1, 2 }, icon = 12, unlock = 901 },
     [3] = { id = 3, name = "Brutal Swing", levels = { 1 }, icon = 13, unlock = 902 },
     [4] = { id = 4, name = "Iron Hide", levels = { 1, 2 }, icon = 14, unlock = 903 },
+    [5] = { id = 5, name = "Buffs: Druid", cat = 19, levels = { 1 }, icon = 15, unlock = 904 },
 }
 PerkMgrTaskAll = {
     [500] = { text = "Kill $0d Northrend rare elites.", req0 = 3, req1 = 0, req2 = 0, req3 = 0, flags = 0 },
     [901] = { text = "Defeat $cOnyxia$C in Onyxia's Lair.", req0 = 1, req1 = 0, req2 = 0, req3 = 0, flags = 0x20 },
     [501] = { text = "Reach 500 spirit.", req0 = 0, flags = 0x1000 },
+    [904] = { text = "Complete Icecrown Citadel 25-man heroic dungeon challenge.", req0 = 1, flags = 0 },
 }
 PerkMgrTaskStr = {}
 function CustomGenerateDescription(text, amounts)
     return (text:gsub("%$0d", tostring(amounts[1])):gsub("%$c", ""):gsub("%$C", ""))
 end
--- custom game data: 1 rank, 3 on, 6 the perk's task slot, 7 the slot's task, 4 the slot's count
+-- custom game data: 1 rank, 3 on, 6 the perk's task slot, 7 the slot's task, 4 the slot's count. Buffs: Druid, a
+-- Misc perk, is on but not learned.
 local DATA = {
     [1] = { [1] = 1, [2] = 0, [3] = 1, [4] = 1 },
-    [3] = { [1] = 1, [2] = 1, [3] = 1, [4] = 0 },
+    [3] = { [1] = 1, [2] = 1, [3] = 1, [4] = 0, [5] = 1 },
     [6] = { [1] = 71, [2] = 72, [3] = 73, [4] = 74 },
     [7] = { [71] = 500, [74] = 501 },
     [4] = { [71] = 2, [72] = 0 },
 }
-local ON = { 1, 2, 3, 4 }
+local ON = { 1, 2, 3, 4, 5 }
 function GetCustomGameData(kind, id) return DATA[kind] and DATA[kind][id] end
 function GetCustomGameDataCount(kind) return kind == 3 and #ON or 0 end
 function GetCustomGameDataIndex(kind, i) return kind == 3 and ON[i] or nil end
@@ -49,7 +52,8 @@ local entries = M.tasks.entries
 local byName = {}
 for _, e in ipairs(entries) do byName[e.name] = e end
 
--- The perks on with a task left are listed by name; one at its top rank and one turned off aren't
+-- The perks on with a task left are listed by name; one at its top rank, one turned off and a Misc perk's unlock
+-- task (Buffs: Druid) aren't
 check("listed", #entries == 2 and entries[1].name == "Arcane Edge" and entries[2].name == "Bloodlust",
     #entries .. " " .. tostring(entries[1] and entries[1].name))
 -- Bloodlust heads for rank 2: its task's text filled in, with its count and target for the bar

@@ -8,8 +8,8 @@ local _, M = ...
 local Q = M.Q
 local band = bit.band
 
--- PerkMgrPerks flag for a perk that shows its unlock task even once learned
-local FORCED_UNLOCK = 0x1000
+-- PerkMgrPerks flag for a perk that shows its unlock task even once learned, and the Misc perks' category
+local FORCED_UNLOCK, MISC_CAT = 0x1000, 19
 -- task flags: a count kept in req2 or req3 rather than req0, no count at all, raids and heroics only, raids only
 local COUNT_REQ2, COUNT_REQ3, UNCOUNTED, HEROIC_ONLY, RAID_ONLY = 2, 0x80, 0x1000, 0x10, 0x20
 local CHECK_SECONDS = 3
@@ -61,16 +61,18 @@ local function Tooltip(e, tip)
     end
 end
 
--- A perk that's on and has a task left: its entry, or nil (at its top rank, or Synastria's data not in yet)
+-- A perk that's on and has a task left: its entry, or nil (at its top rank, or Synastria's data not in yet). Misc
+-- perks' unlock tasks (the class buffs' Icecrown Citadel challenges, The Loremaster) are left out, as Synastria
+-- Companion leaves them out of its task list.
 local function Entry(id)
     local perk = PerkMgrPerks and PerkMgrPerks[id]
     local rank = perk and Rank(id)
     local guid = GetCustomGameData(6, id)
     local unlock = perk and (not rank or band(perk.flags or 0, FORCED_UNLOCK) ~= 0)
     local task
-    if unlock then
+    if unlock and perk.cat ~= MISC_CAT then
         task = PerkMgrTaskAll and perk.unlock and PerkMgrTaskAll[perk.unlock]
-    elseif perk and perk.levels and perk.levels[rank + 1] then
+    elseif perk and not unlock and perk.levels and perk.levels[rank + 1] then
         local taskId = guid and GetCustomGameData(7, guid)
         task = taskId and PerkMgrTaskAll and PerkMgrTaskAll[taskId]
     end
