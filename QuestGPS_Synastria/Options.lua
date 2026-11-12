@@ -34,6 +34,10 @@ table.insert(O.PAGES, {
         O.Indent(O.Check("Route Quests Only",
             "The perk accepts only the quests your route picks up, not the Item Tracker's. Keep the perk itself on.",
             Settings, "autoAcceptRouteOnly", function() end, function() return M.db.autoAccept end)),
+        O.Section("Perks"),
+        O.Check("Perk Tasks in the Tracker",
+            "The tasks of your perks that are on, above your quests: what unlocks each perk or takes it to its next rank, and how far along you are.",
+            Settings, "perkTasks", M.CheckTasks),
         O.Section("Travel"),
         O.Check("Use Warps",
             "Routes warp when that's quicker, across your own zone or to another continent: click the arrow to "

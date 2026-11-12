@@ -349,7 +349,7 @@ M.db.soloQueue = false
 check("solo queue off", M.QueueOption(library[5], library[6], library[7]) == nil)
 M.db.soloQueue = true
 
--- The options window has a Synastria page with the module's eight settings
+-- The options window has a Synastria page with the module's nine settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
@@ -358,7 +358,7 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Modules" and #settings == 8 and settings[1].get() == true)
+check("options page", page and page.group == "Modules" and #settings == 9 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
 M.db.attuneRing, M.db.autoAccept = false, false
 for _, s in ipairs(settings) do s.reset() end

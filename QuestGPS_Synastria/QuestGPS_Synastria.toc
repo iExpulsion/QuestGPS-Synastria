@@ -13,4 +13,5 @@ Rewards.lua
 Spawns.lua
 Bank.lua
 Travel.lua
+Tasks.lua
 Options.lua
