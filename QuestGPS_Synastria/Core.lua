@@ -23,15 +23,32 @@ function M.Changed()
     Q.TrackerFrame.Refresh()
 end
 
+-- The client stores the per-character file by name, so a new character reusing a deleted one's name would inherit
+-- it. UnitGUID("player") is nil at ADDON_LOADED on a fresh login, so this runs again at PLAYER_LOGIN, when other
+-- files already hold its subtables: a reset empties them in place.
+local function claimCharFile(t)
+    local guid = UnitGUID("player")
+    if guid and t.guid and t.guid ~= guid then
+        for k, v in pairs(t) do
+            if type(v) == "table" then
+                for key in pairs(v) do v[key] = nil end
+            else
+                t[k] = nil
+            end
+        end
+    end
+    t.guid = guid or t.guid
+end
+
+Q.On("PLAYER_LOGIN", function()
+    claimCharFile(M.charDb)
+end)
+
 Q.On("ADDON_LOADED", function(name)
     if name == ADDON then
         QuestGPSSynastriaDB = QuestGPSSynastriaDB or {}
-        -- the per-character file follows the name, so a new character reusing a deleted one's name would inherit it
-        local guid = UnitGUID("player")
-        if not QuestGPSSynastriaCharDB or (guid and QuestGPSSynastriaCharDB.guid and QuestGPSSynastriaCharDB.guid ~= guid) then
-            QuestGPSSynastriaCharDB = {}
-        end
-        QuestGPSSynastriaCharDB.guid = guid or QuestGPSSynastriaCharDB.guid
+        QuestGPSSynastriaCharDB = QuestGPSSynastriaCharDB or {}
+        claimCharFile(QuestGPSSynastriaCharDB)
         QuestGPSSynastriaCharDB.warpLandings = QuestGPSSynastriaCharDB.warpLandings or {}
         M.db, M.charDb = QuestGPSSynastriaDB, QuestGPSSynastriaCharDB
         for k, v in pairs(M.defaults) do
