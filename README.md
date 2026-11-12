@@ -35,7 +35,7 @@ On the Synastria page of QuestGPS's options (`/qgps`):
 
 ## Tests
 
-`py -I -X utf8 tools/test.py` runs the tests in [`test/`](test) inside QuestGPS's test harness, from a QuestGPS checkout next to this repo, with Synastria's client functions mocked as they answered in game.
+`py -I -X utf8 tools/test.py` runs the tests in [`test/`](test) inside QuestGPS's test harness, from a QuestGPS checkout next to this repo, with Synastria's client functions mocked as they answered in game. `py -I -X utf8 tools/package.py` zips the module in `dist/` (`--pre` adds the commit to the file name, for a test build).
 
 ## License
 
