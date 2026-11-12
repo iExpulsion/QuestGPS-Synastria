@@ -62,17 +62,18 @@ local function Tooltip(e, tip)
 end
 
 -- A perk that's on and has a task left: its entry, or nil (at its top rank, or Synastria's data not in yet). Misc
--- perks' unlock tasks (the class buffs' Icecrown Citadel challenges, The Loremaster) are left out, as Synastria
--- Companion leaves them out of its task list.
+-- perks are left out (the class buffs' Icecrown Citadel challenges, The Loremaster, Attune Bar's mythic dungeons),
+-- as Synastria Companion leaves them out of its task list.
 local function Entry(id)
     local perk = PerkMgrPerks and PerkMgrPerks[id]
+    perk = perk and perk.cat ~= MISC_CAT and perk or nil
     local rank = perk and Rank(id)
     local guid = GetCustomGameData(6, id)
     local unlock = perk and (not rank or band(perk.flags or 0, FORCED_UNLOCK) ~= 0)
     local task
-    if unlock and perk.cat ~= MISC_CAT then
+    if unlock then
         task = PerkMgrTaskAll and perk.unlock and PerkMgrTaskAll[perk.unlock]
-    elseif perk and not unlock and perk.levels and perk.levels[rank + 1] then
+    elseif perk and perk.levels and perk.levels[rank + 1] then
         local taskId = guid and GetCustomGameData(7, guid)
         task = taskId and PerkMgrTaskAll and PerkMgrTaskAll[taskId]
     end
