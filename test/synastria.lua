@@ -134,8 +134,13 @@ function ShouldAutoAcceptQuest(id, want) return want[id] end
 local stockAutoAccept = ShouldAutoAcceptQuest
 Q.Fire("QGPS_STATE_CHANGED")
 check("state change waits for safe invoke", Q.Data.npcs[990002] == nil and #hookedNames == 0 and not M.isReady)
+local realSoon, replanned = Q.Router.Soon, nil
+Q.Router.Soon = function(_, force) replanned = force end
 QuestGPSSynastria_OnReady()
+Q.Router.Soon = realSoon
 check("teleport hooked once ready", hookedNames[1] == "CustomTeleportDo" and #hookedNames == 1 and M.isReady)
+-- the route is planned again once the warps are known, not first when the player moves
+check("route replanned with warps", replanned == true)
 M.TryFillAll()
 local giver = Q.Data.npcs[990002]
 check("custom giver placed", giver and giver[Q.NPC.NAME] == "Synastria Giver" and giver[Q.NPC.SPAWNS][0] ~= nil

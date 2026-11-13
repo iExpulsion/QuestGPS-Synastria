@@ -45,6 +45,9 @@ function M.CheckReady()
             fn()
         end
         M.Changed()
+        -- the warps are known now: a route planned before them is planned again with them
+        Q.RouteView.TravelChanged()
+        Q.Router.Soon(nil, true)
     end
     return M.isReady
 end
