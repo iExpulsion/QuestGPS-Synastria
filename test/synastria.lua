@@ -341,6 +341,8 @@ function GetPlayerMapPosition() return zx, zy end
 local library = Q.Data.wings[189][4]
 local qopt = M.QueueOption(library[5], library[6], library[7])
 check("solo queue", qopt and qopt.label == "Queue for Scarlet Monastery - Library" and qopt.cast ~= nil, qopt and qopt.label)
+-- It's started wherever the player stands, so it needn't save time over a flight to be taken
+check("queue needs no saving", qopt and qopt.saving == 0)
 check("not a door", M.QueueOption(0, -8933, -136) == nil)
 LFGLockList = { [library[1]] = 1 }
 check("locked queue", M.QueueOption(library[5], library[6], library[7]) == nil)
