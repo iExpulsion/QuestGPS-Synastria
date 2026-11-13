@@ -1,5 +1,5 @@
 ## Interface: 30300
-## Title: QuestGPS: Synastria
+## Title: |cffff9a2eQuestGPS|r|cff8a8a8a: Synastria|r
 ## Notes: Synastria's own quest rules for QuestGPS: quests the server turned off, rewards you can attune, its quest givers, warps and instant flights.
 ## Author: Expulsion
 ## Version: 0.1.0
