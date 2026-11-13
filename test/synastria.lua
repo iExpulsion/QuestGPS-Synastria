@@ -248,6 +248,16 @@ check("mid-session target placed", Q.Data.npcs[990005] ~= nil and withPlacing > 
 Q.MapPins.Invalidate = realInvalidate
 st.log[990102] = nil
 
+-- A credit creature AzerothCore places by another source (Cold Hearted's prisoners) isn't placed from Synastria's spot
+-- for it, where it's summoned once earned
+SPAWNS[990009] = { { 0, -8970, -170 } }
+Q.Data.quests[990110] = { "Credit Quest", 5, 1, 0, 12, 0, 0, 0, { 990002 },
+    [Q.Q.NPC_OBJECTIVES] = { { 990009, 1, 0, 990002 } } }
+st.log[990110] = Q.STATUS.INCOMPLETE
+Q.Fire("QGPS_STATE_CHANGED")
+check("credit creature left unplaced", Q.Data.npcs[990009] == nil)
+st.log[990110] = nil
+
 -- Instant Windrider makes flights instant only while the perk is on
 local flightHook = Q.Travel.flightTimeHooks[#Q.Travel.flightTimeHooks]
 local perkOn = false

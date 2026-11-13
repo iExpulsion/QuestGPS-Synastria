@@ -8,6 +8,7 @@ local _, M = ...
 local Q = M.Q
 local QF, NPC, OBJ = Q.Q, Q.NPC, Q.OBJ
 local TYPE = { n = 0, o = 1 }
+local NONE = {}
 
 -- Event spawns count: Synastria's spawn list has no events, so filling an event-only giver from it would show the
 -- giver all year
@@ -86,12 +87,19 @@ function M.FillAll()
     end
 end
 
--- The objective targets of the quests in the log, as they come; true when one was newly placed
+-- The objective targets of the quests in the log, as they come; true when one was newly placed. A target with a
+-- source already placed is left alone: Synastria's spot for a credit creature is where it's summoned once earned
+-- (Cold Hearted's Liberated Brunnhildar, at the village), not where it's earned.
 function M.FillLog()
     local added = M.stats.spawnsAdded
     for qid in pairs(Q.Player.state.log) do
         for _, t in ipairs(Q.Data.quests[qid] and Q.Objectives.Targets(qid) or {}) do
-            for _, s in ipairs(Q.Objectives.Sources(t)) do
+            local sources = Q.Objectives.Sources(t)
+            local placed = false
+            for _, s in ipairs(sources) do
+                placed = placed or HasSpawns(s[1], s[2])
+            end
+            for _, s in ipairs(placed and NONE or sources) do
                 M.FillSpawns(s[1], s[2], false)
             end
         end
