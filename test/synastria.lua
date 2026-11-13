@@ -1,7 +1,7 @@
 -- The Synastria module inside QuestGPS: the server's verdicts hide turned-off and done quests and let multi-class
 -- quests through, attunable rewards get a badge, a ring and a route filter, Synastria's spawns place givers QuestGPS
 -- can't and its requirements correct QuestGPS's, the auto-accept perk takes the route's quests, Instant Windrider
--- and warps speed up Route to Quest, Resource Bank stock counts as held, and the options window gets a Synastria
+-- and warps speed up routes and focused quests, Resource Bank stock counts as held, and the options window gets a Synastria
 -- page
 
 local Q, M = NS, QuestGPSSynastria
@@ -284,7 +284,7 @@ check("attuned unknown: zone middle", guess and guess.estimated and guess.x == w
 local bluffGuess = M.WarpOption(TPortData[2], 1)
 check("learned unknown: zone middle", bluffGuess and bluffGuess.estimated and bluffGuess.map == 1)
 check("unlearned", M.WarpOption(TPortData[3], 1) == nil)
--- So a quest on another continent gets Route to Quest from a learned warp before any landing is saved
+-- So a focused quest on another continent is reached by a learned warp before any landing is saved
 check("other continent before any landing", #Q.Travel.Teleports(1, -1197, 26) >= 1)
 Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80589")
 M.WarpLanded(-10500, 1050, 0)

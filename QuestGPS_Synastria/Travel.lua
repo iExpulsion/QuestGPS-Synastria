@@ -1,6 +1,6 @@
 local _, M = ...
 
--- Synastria's faster travel for Route to Quest: the Instant Windrider perk makes flights instant, and warps
+-- Synastria's faster travel for routes and focused quests: the Instant Windrider perk makes flights instant, and warps
 -- teleport to a zone. A warp is cast as Synastria's own warp frame casts it (CustomTeleportDo) and lands at the
 -- server's spot (or the character's own mark), which QuestGPS learns the first time it sees that warp land; until
 -- then it plans from the middle of the warp's zone.
