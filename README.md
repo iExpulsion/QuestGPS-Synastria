@@ -41,4 +41,4 @@ On the Synastria page of QuestGPS's options (`/qgps`):
 
 ## License
 
-GPL-2.0, like QuestGPS.
+GPL-2.0 or later, like QuestGPS. See [LICENSE](LICENSE).
