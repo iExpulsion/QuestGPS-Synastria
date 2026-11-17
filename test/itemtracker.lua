@@ -1,9 +1,10 @@
--- Ctrl-click focusing from Synastria's Item Tracker (ItemHuntFrame): rows are wrapped when their tooltip shows, quest
--- rows get a hint, Ctrl-click focuses the chain's first step toward the quest that rewards the row's items (the
--- longest chain of those behind a pre-quest row) and again stops focusing, a plain click still reaches Synastria's
--- own handler, and other rows and other tooltips are left alone
+-- Ctrl-click from Synastria's Item Tracker (ItemHuntFrame): rows are wrapped when their tooltip shows, quest rows get
+-- a hint, Ctrl-click on a quest with others before it starts a chain route to the quest that rewards the row's items
+-- (the longest chain of those behind a pre-quest row) and again stops it, a quest with none before it is focused
+-- instead, a plain click still reaches Synastria's own handler, and other rows and other tooltips are left alone
 
 local Q, M = NS, QuestGPSSynastria
+local RT, T = Q.Router, Q.Tracker
 local content = CreateFrame("Frame", "ItemHuntFrame-Content")
 local other = CreateFrame("Frame")
 
@@ -24,67 +25,77 @@ local function Tip(owner)
     return tip
 end
 
--- Made-up chains: 899 -> 900 (a plain quest row), 899 -> 900 -> 950 -> 951 (rewards the items of a pre-quest row
--- for 900), 899 -> 900 -> 960 (another rewarding quest, a shorter branch), and 901 that QuestGPS can't lead to
-local CHAINS = { [900] = { 899, 900 }, [951] = { 899, 900, 950, 951 }, [960] = { 899, 900, 960 } }
-Q.Data.quests[951] = { "The Prize" }
+-- Made-up chains: 902 alone; 899 -> 900; 899 -> 900 -> 950 -> 951 (rewards the items of a pre-quest row for 900);
+-- 899 -> 900 -> 960 (another rewarding quest, a shorter branch); 901 QuestGPS can't lead to. Chain routes are
+-- QuestGPS's own (its tests cover them); here they only record what was asked.
+local CHAINS = { [902] = { 902 }, [900] = { 899, 900 }, [951] = { 899, 900, 950, 951 }, [960] = { 899, 900, 960 } }
+Q.Data.quests[900], Q.Data.quests[951] = { "The Step" }, { "The Prize" }
 local firstStep, chain = Q.ZoneQuests.FirstStep, Q.ZoneQuests.Chain
+local startChain, stop = RT.StartChain, RT.Stop
 Q.ZoneQuests.FirstStep = function(_, id) return CHAINS[id] and CHAINS[id][1] or nil end
 Q.ZoneQuests.Chain = function(_, id) return CHAINS[id] or { id } end
+RT.StartChain = function(goal) RT.active, RT.goal = true, goal return true end
+RT.Stop = function() RT.active, RT.goal = false, nil end
 local ctrl = false
 function IsControlKeyDown() return ctrl end
 local printed
 local print_ = Q.Print
 Q.Print = function(msg) printed = msg end
 
+local single = Row(2, 902, content)
 local quest = Row(2, 900, content)
 local pre = Row(2, 900, content, { 960, 951 })
 local closed = Row(2, 901, content)
 local vendor = Row(9, 1234, content)
 local stranger = Row(2, 900, other)
 
--- a quest row's tooltip gets the focus hint, shown again to fit it
-local tip = Tip(quest)
+-- a quest alone gets the focus hint, shown again to fit it
+local tip = Tip(single)
 M.ItemTrackerTooltip(tip)
-check("quest row hint", tip.lines[1] == "Ctrl-Click: Focus in QuestGPS" and tip.shows == 1, tip.lines[1])
+check("single quest hint", tip.lines[1] == "Ctrl-Click: Focus in QuestGPS" and tip.shows == 1, tip.lines[1])
 
--- a plain click still reaches Synastria's handler and focuses nothing
+-- a plain click still reaches Synastria's handler and leads nowhere
 ctrl = false
-quest.scripts.OnClick(quest, "LeftButton")
-check("plain click to Item Tracker", quest.clicks == 1 and Q.Tracker.focus == nil)
+single.scripts.OnClick(single, "LeftButton")
+check("plain click to Item Tracker", single.clicks == 1 and T.focus == nil and not RT.active)
 
--- Ctrl-click focuses the chain's first step, toward the row's quest, without Synastria's handler
+-- Ctrl-click focuses a quest alone, without Synastria's handler; again stops focusing
 ctrl = true
-quest.scripts.OnClick(quest, "LeftButton")
-check("ctrl-click focuses first step", Q.Tracker.focus == 899 and Q.Tracker.goal == 900 and quest.clicks == 1,
-    Q.Tracker.focus)
-
--- while focused the hint says it stops, and Ctrl-click stops focusing
-tip = Tip(quest)
+single.scripts.OnClick(single, "LeftButton")
+check("ctrl-click focuses single quest", T.focus == 902 and not RT.active and single.clicks == 1, T.focus)
+tip = Tip(single)
 M.ItemTrackerTooltip(tip)
 check("focused quest hint", tip.lines[1] == "Ctrl-Click: Stop Focusing", tip.lines[1])
-quest.scripts.OnClick(quest, "LeftButton")
-check("ctrl-click again unfocuses", Q.Tracker.focus == nil)
+single.scripts.OnClick(single, "LeftButton")
+check("ctrl-click again unfocuses", T.focus == nil)
 
--- a pre-quest row aims at the rewarding quest with the longest chain, and says which
+-- a quest with one before it routes the chain to itself
+tip = Tip(quest)
+M.ItemTrackerTooltip(tip)
+check("chain hint", tip.lines[1] == "Ctrl-Click: Route the Chain to The Step", tip.lines[1])
+quest.scripts.OnClick(quest, "LeftButton")
+check("ctrl-click starts chain route", RT.active and RT.goal == 900 and T.focus == nil, RT.goal)
+quest.scripts.OnClick(quest, "LeftButton")
+check("ctrl-click again stops route", not RT.active and RT.goal == nil)
+
+-- a pre-quest row routes to the rewarding quest with the longest chain, and says which
 check("goal is longest chain", M.ItemTrackerGoal(pre) == 951, M.ItemTrackerGoal(pre))
 tip = Tip(pre)
 M.ItemTrackerTooltip(tip)
-check("pre-quest hint names reward quest", tip.lines[1] == "Ctrl-Click: Focus the Chain to The Prize", tip.lines[1])
+check("pre-quest hint names reward quest", tip.lines[1] == "Ctrl-Click: Route the Chain to The Prize", tip.lines[1])
 pre.scripts.OnClick(pre, "LeftButton")
-check("pre-quest row focuses the whole chain", Q.Tracker.focus == 899 and Q.Tracker.goal == 951, Q.Tracker.goal)
-
--- once focus has moved on along the chain, the row still reads as focused and Ctrl-click stops it
-Q.Tracker.SetFocus(950, 951)
-check("later step still focused", M.ItemTrackerHint(pre) == "Ctrl-Click: Stop Focusing", M.ItemTrackerHint(pre))
+check("pre-quest row routes the whole chain", RT.active and RT.goal == 951, RT.goal)
+tip = Tip(pre)
+M.ItemTrackerTooltip(tip)
+check("routed row hint stops", tip.lines[1] == "Ctrl-Click: Stop Route", tip.lines[1])
 pre.scripts.OnClick(pre, "LeftButton")
-check("pre-quest row unfocuses", Q.Tracker.focus == nil)
+check("pre-quest row stops route", not RT.active)
 
 -- a quest QuestGPS can't lead to gets no hint, and Ctrl-click says so
 tip = Tip(closed)
 M.ItemTrackerTooltip(tip)
 closed.scripts.OnClick(closed, "LeftButton")
-check("unreachable quest", #tip.lines == 0 and Q.Tracker.focus == nil and printed ~= nil)
+check("unreachable quest", #tip.lines == 0 and T.focus == nil and not RT.active and printed ~= nil)
 
 -- a vendor row is wrapped but Ctrl-click passes through to Synastria's handler
 tip = Tip(vendor)
@@ -100,5 +111,6 @@ check("other tooltips untouched", #tip.lines == 0 and stranger.scripts.OnClick =
 
 ctrl = false
 Q.ZoneQuests.FirstStep, Q.ZoneQuests.Chain, Q.Print = firstStep, chain, print_
-Q.Data.quests[951] = nil
-Q.Tracker.SetFocus(nil)
+RT.StartChain, RT.Stop = startChain, stop
+Q.Data.quests[900], Q.Data.quests[951] = nil, nil
+T.SetFocus(nil)

@@ -1,10 +1,11 @@
 local _, M = ...
 
--- Ctrl-click on a quest in Synastria's Item Tracker (the list on screen, ItemHuntFrame) focuses QuestGPS on the quest
--- that rewards the row's items, by way of its chain's first step still to do; a plain click still tracks it the
--- server's way. A row for a pre-quest names the pre-quest (cele.objId) and keeps the rewarding quests the server gave
--- in cele.replacedId. The tracker's rows are pooled by Synastria's own UI code and never named to addons, so each
--- row's click is wrapped the first time its tooltip shows, which every click follows.
+-- Ctrl-click on a quest in Synastria's Item Tracker (the list on screen, ItemHuntFrame) leads QuestGPS to the quest
+-- that rewards the row's items: a chain route (Router.StartChain) through the quests before it, or a focus when
+-- that quest is the only one left to do. A plain click still tracks it the server's way. A row for a pre-quest
+-- names the pre-quest (cele.objId) and keeps the rewarding quests the server gave in cele.replacedId. The tracker's
+-- rows are pooled by Synastria's own UI code and never named to addons, so each row's click is wrapped the first time
+-- its tooltip shows, which every click follows.
 
 local Q = M.Q
 
@@ -37,18 +38,31 @@ function M.ItemTrackerGoal(row)
     return best
 end
 
--- Whether QuestGPS is focused on goal `goal`, or on a step of its chain, or on row quest `id` itself
-function M.ItemTrackerFocused(id, goal)
-    local T = Q.Tracker
-    return T.focus ~= nil and (T.focus == id or T.focus == goal or (goal ~= nil and T.goal == goal))
+-- Whether quest `goal` has quests to do before it, so it gets a chain route rather than a focus
+function M.ItemTrackerChained(goal)
+    return goal ~= nil and #Q.ZoneQuests.Chain(Q.Player.state, goal) > 1
+end
+
+-- Whether QuestGPS leads to row quest `id` or goal `goal` now: "route" for a chain route to the goal, "focus" for a
+-- focus on either (or a step of the goal's chain), else nil
+function M.ItemTrackerLeading(id, goal)
+    local T, RT = Q.Tracker, Q.Router
+    local route = RT.active and goal ~= nil and RT.goal == goal
+    local focus = T.focus ~= nil and (T.focus == id or T.focus == goal or (goal ~= nil and T.goal == goal))
+    return (route and "route") or (focus and "focus") or nil
 end
 
 function M.ItemTrackerFocus(row)
     local id, goal = M.ItemTrackerQuest(row), M.ItemTrackerGoal(row)
-    if M.ItemTrackerFocused(id, goal) then
+    local leading = M.ItemTrackerLeading(id, goal)
+    if leading == "route" then
+        Q.Router.Stop()
+    elseif leading == "focus" then
         Q.Tracker.SetFocus(nil)
+    elseif M.ItemTrackerChained(goal) then
+        Q.Router.StartChain(goal)
     elseif goal then
-        Q.Tracker.SetFocus(Q.ZoneQuests.FirstStep(Q.Player.state, goal), goal)
+        Q.Tracker.SetFocus(goal)
     else
         Q.Print("This quest isn't one QuestGPS can lead this character to.")
     end
@@ -71,10 +85,11 @@ end
 function M.ItemTrackerHint(row)
     local id = M.ItemTrackerQuest(row)
     local goal = id and M.ItemTrackerGoal(row)
-    local quest = goal and goal ~= id and Q.Data.quests[goal]
-    return id and (M.ItemTrackerFocused(id, goal) and "Ctrl-Click: Stop Focusing"
-        or quest and ("Ctrl-Click: Focus the Chain to " .. quest[Q.Q.NAME])
-        or goal and "Ctrl-Click: Focus in QuestGPS") or nil
+    local leading = goal and M.ItemTrackerLeading(id, goal)
+    local quest = goal and M.ItemTrackerChained(goal) and Q.Data.quests[goal]
+    return (leading == "route" and "Ctrl-Click: Stop Route") or (leading == "focus" and "Ctrl-Click: Stop Focusing")
+        or (quest and ("Ctrl-Click: Route the Chain to " .. quest[Q.Q.NAME]))
+        or (goal and "Ctrl-Click: Focus in QuestGPS") or nil
 end
 
 function M.ItemTrackerTooltip(tip)
