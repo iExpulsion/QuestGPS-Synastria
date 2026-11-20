@@ -91,12 +91,13 @@ end
 -- - an accept lets through quests QuestGPS refused for class only: Synastria characters can have several.
 -- Routes ask about made-up states (follow-ups after planned turn-ins), where Synastria's verdict, which knows only
 -- the real one, applies just for turned-off quests.
--- A quest Synastria files for the other faction is refused for race, whatever Custom_GetQuestCanAccept says: it
--- accepts WANTED: Murkdeep! (4740, qflags 5, an Alliance poster in Auberdine) for a Blood Elf
+-- A quest Synastria files for the other faction is refused for race, whatever Custom_GetQuestCanAccept says (it
+-- accepts WANTED: Murkdeep!, 4740, qflags 5, an Alliance poster in Auberdine, for a Blood Elf), and so is one whose
+-- earlier quests are all barred that way (Buzzbox 411 after the Alliance's Buzzbox 827)
 function M.Verdict(state, id, reason)
     local code = M.db.hideOff and reason ~= R.STATUS and M.Accept(id)
     local out = reason
-    if reason ~= R.STATUS and M.OtherSide(id) then
+    if reason ~= R.STATUS and M.Barred(id) then
         out = R.RACE
     elseif code and state ~= Q.Player.state then
         out = code == -4 and R.SERVER or reason
@@ -139,6 +140,34 @@ end
 -- Where the requirements after the data mask go in QuestGPS's quest records, in the order the server returns
 -- them. The maximum reputations that follow are left alone: QuestGPS keeps two kinds of pair in one list.
 local QF = Q.Q
+
+-- Whether the quest is the other faction's, or every earlier quest it needs is barred in turn (any one of a quest's
+-- earlier quests opens it), kept per quest once Synastria's data is in
+local barred, NONE = {}, {}
+M.BARRED_DEPTH = 10
+local function Barred(id, depth)
+    local known = barred[id]
+    if known == nil then
+        local q = Q.Data.quests[id]
+        local prev = q and q[QF.PREV]
+        known = M.OtherSide(id)
+        local chained = not known and prev ~= nil and #prev > 0 and depth < M.BARRED_DEPTH
+        for _, p in ipairs(chained and prev or NONE) do
+            chained = chained and Barred(math.abs(p), depth + 1)
+        end
+        known = known or chained
+        -- a quest's own answer is kept; one cut short by the depth limit isn't
+        if depth == 1 and M.Ready() then
+            barred[id] = known
+        end
+    end
+    return known
+end
+
+function M.Barred(id)
+    return Barred(id, 1)
+end
+
 M.SERVER_FIELDS = { QF.RACES, QF.CLASSES, QF.MIN_LEVEL, QF.MAX_LEVEL, QF.EXCLUSIVE, QF.NEXT_CHAIN, QF.SKILL,
     QF.SKILL_POINTS, QF.MIN_REP_FACTION, QF.MIN_REP_VALUE }
 

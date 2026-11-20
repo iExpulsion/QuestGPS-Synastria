@@ -175,6 +175,14 @@ check("others untouched", Q.Data.quests[990103][QF.RACES] == 0 and M.stats.requi
 -- WANTED: Murkdeep!, an Alliance poster, for a Blood Elf), in a route's made-up state too; the faction's own pass
 check("other faction refused", ACCEPT[990103] == nil and select(2, A.CanTake(st, 990103)) == R.RACE
     and select(2, A.CanTake(sim, 990103)) == R.RACE and M.OtherSide(990103) and not M.OtherSide(7))
+-- A follow-up filed for both factions whose only earlier quest is the other faction's is refused for race too
+-- (Buzzbox 411 after the Alliance's Buzzbox 827); one with an open earlier quest besides keeps its own reason
+Q.Data.quests[990107] = { "After Horde Quest", 5, 1, 0, 12, 0, 0, 0, { 990006 } }
+Q.Data.quests[990107][QF.PREV] = { 990103 }
+Q.Data.quests[990108] = { "After Either", 5, 1, 0, 12, 0, 0, 0, { 990006 } }
+Q.Data.quests[990108][QF.PREV] = { 990103, 7 }
+check("barred chain", select(2, A.CanTake(st, 990107)) == R.RACE and select(2, A.CanTake(st, 990108)) == R.PREVIOUS,
+    tostring(select(2, A.CanTake(st, 990108))))
 
 -- Synastria's auto-accept takes the Item Tracker's quests as before, and quests the route picks up while the
 -- option is on
