@@ -91,10 +91,14 @@ end
 -- - an accept lets through quests QuestGPS refused for class only: Synastria characters can have several.
 -- Routes ask about made-up states (follow-ups after planned turn-ins), where Synastria's verdict, which knows only
 -- the real one, applies just for turned-off quests.
+-- A quest Synastria files for the other faction is refused for race, whatever Custom_GetQuestCanAccept says: it
+-- accepts WANTED: Murkdeep! (4740, qflags 5, an Alliance poster in Auberdine) for a Blood Elf
 function M.Verdict(state, id, reason)
     local code = M.db.hideOff and reason ~= R.STATUS and M.Accept(id)
     local out = reason
-    if code and state ~= Q.Player.state then
+    if reason ~= R.STATUS and M.OtherSide(id) then
+        out = R.RACE
+    elseif code and state ~= Q.Player.state then
         out = code == -4 and R.SERVER or reason
     elseif code and code > 0 then
         out = reason ~= R.CLASS and reason or nil
@@ -116,6 +120,20 @@ local SIDE = { Alliance = 1, Horde = 2 }
 function M.ForPlayer(qflags)
     local faction = band(qflags, 3)
     return band(qflags, 8) == 0 and (faction == 0 or band(faction, SIDE[UnitFactionGroup("player")] or 3) ~= 0)
+end
+
+-- Whether Synastria files the quest for the other faction only, kept per quest once its data is in (a faction never
+-- changes, and the verdict is asked often)
+local otherSide = {}
+function M.OtherSide(id)
+    local known = otherSide[id]
+    if known == nil and M.Ready() and Custom_GetQuestData then
+        local qflags = Custom_GetQuestData(id)
+        local faction = qflags and band(qflags, 3) or 0
+        known = faction ~= 0 and band(faction, SIDE[UnitFactionGroup("player")] or 3) == 0
+        otherSide[id] = known
+    end
+    return known or false
 end
 
 -- Where the requirements after the data mask go in QuestGPS's quest records, in the order the server returns

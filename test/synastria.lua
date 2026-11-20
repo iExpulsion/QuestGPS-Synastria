@@ -171,6 +171,10 @@ check("requirements used", select(2, A.CanTake(st, 990105)) == R.LEVEL_LOW)
 check("multi-class after copy", Q.Data.quests[3101][QF.CLASSES] == 2 and A.CanTake(st, 3101) == true)
 -- Quests left unfilled keep QuestGPS's own values
 check("others untouched", Q.Data.quests[990103][QF.RACES] == 0 and M.stats.requirementsCopied >= 1)
+-- A quest Synastria files for the other faction is refused for race though the server's accept says yes (it accepted
+-- WANTED: Murkdeep!, an Alliance poster, for a Blood Elf), in a route's made-up state too; the faction's own pass
+check("other faction refused", ACCEPT[990103] == nil and select(2, A.CanTake(st, 990103)) == R.RACE
+    and select(2, A.CanTake(sim, 990103)) == R.RACE and M.OtherSide(990103) and not M.OtherSide(7))
 
 -- Synastria's auto-accept takes the Item Tracker's quests as before, and quests the route picks up while the
 -- option is on
