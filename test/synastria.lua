@@ -68,6 +68,11 @@ local _, why = A.CanTake(st, 783)
 check("turned off", why == R.SERVER)
 _, why = A.CanTake(st, 5261)
 check("done", why == R.DONE)
+-- A repeatable quest Synastria calls done once handed in (Fish in a Bucket) can still be taken
+ACCEPT[5421] = -3
+st.log[5386] = Q.STATUS.INCOMPLETE
+check("repeatable not done", select(2, A.CanTake(st, 5421)) ~= R.DONE)
+st.log[5386], ACCEPT[5421] = nil, nil
 -- A class-only refusal gives way to Synastria's accept; other reasons of QuestGPS's stay
 check("multi-class", A.CanTake(st, 3101) == true)
 check("previous kept", select(2, A.CanTake(st, 33)) == R.PREVIOUS)

@@ -85,7 +85,8 @@ end
 
 -- QuestGPS's reason, corrected by Synastria's verdict:
 -- - quests in the log keep QuestGPS's reason, which knows them better;
--- - turned off (-4) and done (-3) always win: those are Synastria's own facts;
+-- - turned off (-4) and done (-3) always win: those are Synastria's own facts. Done doesn't count for a repeatable
+--   quest: Synastria says done for Fish in a Bucket (5421) once it's handed in, though it can be handed in again;
 -- - other refusals stand in for QuestGPS's "can take" (its own reason stays when it has one, since it's more
 --   precise, and drives the upcoming and low-level markers);
 -- - an accept lets through quests QuestGPS refused for class only: Synastria characters can have several.
@@ -95,7 +96,10 @@ end
 -- accepts WANTED: Murkdeep!, 4740, qflags 5, an Alliance poster in Auberdine, for a Blood Elf), and so is one whose
 -- earlier quests are all barred that way (Buzzbox 411 after the Alliance's Buzzbox 827)
 function M.Verdict(state, id, reason)
-    local code = M.db.hideOff and reason ~= R.STATUS and M.Accept(id)
+    local q = Q.Data.quests[id]
+    local repeats = q ~= nil and bit.band(q[Q.Q.FLAGS] or 0, Q.QF.REPEATABLE) ~= 0
+    local accept = M.db.hideOff and reason ~= R.STATUS and M.Accept(id)
+    local code = not (repeats and accept == -3) and accept
     local out = reason
     if reason ~= R.STATUS and M.Barred(id) then
         out = R.RACE
