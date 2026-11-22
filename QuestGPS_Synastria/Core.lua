@@ -1,10 +1,11 @@
 local ADDON, M = ...
 
 -- QuestGPS's Synastria module: the server's own quest verdicts, rewards you can still attune, its quest givers
--- and its warps and instant flights, through QuestGPS's module hooks (QuestGPS's docs/MODULES.md). Everything comes from the Synastria client's own
--- functions; nothing is copied from its files.
+-- and its warps and instant flights, through QuestGPS.Module, the table QuestGPS gives server modules (QuestGPS's
+-- docs/MODULES.md), and nothing else of QuestGPS's. Everything comes from the Synastria client's own functions;
+-- nothing is copied from its files.
 
-local Q = QuestGPS
+local Q = QuestGPS.Module
 M.Q = Q
 QuestGPSSynastria = M
 
@@ -16,11 +17,7 @@ M.stats = { spawnsAdded = 0, startersAdded = 0, requirementsCopied = 0 }
 
 -- Markers, routes and the tracker worked out again after a setting changed
 function M.Changed()
-    Q.MapPins.Invalidate()
-    if WorldMapFrame:IsShown() then
-        Q.MapPins.Draw()
-    end
-    Q.TrackerFrame.Refresh()
+    Q.Changed("display")
 end
 
 -- The client stores the per-character file by name, so a new character reusing a deleted one's name would inherit
@@ -63,8 +60,8 @@ SLASH_QUESTGPSSYNASTRIA1 = "/qgpssyn"
 SlashCmdList.QUESTGPSSYNASTRIA = function()
     local turnedOff = 0
     for id in pairs(Q.Data.quests) do
-        local _, reason = Q.Availability.CanTake(Q.Player.state, id)
-        if reason == Q.Availability.REASON.SERVER then
+        local _, reason = Q.CanTake(id)
+        if reason == Q.REASON.SERVER then
             turnedOff = turnedOff + 1
         end
     end

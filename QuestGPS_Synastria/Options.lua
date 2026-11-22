@@ -24,9 +24,7 @@ table.insert(O.PAGES, {
         O.Check("Routes Only for Attunes",
             "Completionist Assist picks up only quests with a reward your character can still attune, and the quests that lead to them.", Settings,
             "attuneRoute", function()
-                if Q.Router.active then
-                    Q.Router.Update(true)
-                end
+                Q.Changed("route")
             end),
         O.Check("Auto-Accept Route Quests",
             "With Synastria's auto-accept perk on, quests your route picks up are accepted as you pass their givers, "
@@ -43,17 +41,13 @@ table.insert(O.PAGES, {
             "Routes warp when that's quicker, across your own zone or to another continent: click the arrow to "
                 .. "cast it. A warp is used once QuestGPS has seen where it lands.", Settings,
             "warps", function()
-                if Q.Router.active then
-                    Q.Router.Update(true)
-                end
+                Q.Changed("route")
             end),
         O.Check("Use Solo Queue",
             "Routes to a quest inside a dungeon or raid queue you into it on your own through the Dungeon Finder "
                 .. "when that's quicker than going to its door: click the arrow to queue.", Settings,
             "soloQueue", function()
-                if Q.Router.active then
-                    Q.Router.Update(true)
-                end
+                Q.Changed("route")
             end),
     },
 })

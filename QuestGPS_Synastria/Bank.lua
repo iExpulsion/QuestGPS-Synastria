@@ -10,12 +10,12 @@ function M.BankCount(item)
     return GetCustomGameData and GetCustomGameData(13, item) or 0
 end
 
-Q.Router.AddHeldCount(M.BankCount)
+Q.Provide("heldCount", M.BankCount)
 
 -- Treated like a bag update: the route is planned again only when the banked items finish a stop or change what an
 -- objective item is made from (planning on every refresh, each banked loot, stuttered)
 function M.BankChanged()
-    Q.Objectives.ItemsChanged()
+    Q.Changed("items")
 end
 
 -- UpdateResourceSummary is defined by Synastria's own UI code, so it's hooked once the module is ready

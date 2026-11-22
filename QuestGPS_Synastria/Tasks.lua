@@ -139,11 +139,11 @@ function M.CheckTasks()
         else
             M.tasks.entries = {}
         end
-        Q.TrackerFrame.Refresh()
+        Q.RefreshTracker()
     end
 end
 
-Q.TrackerFrame.AddSection(function() return M.tasks end)
+Q.Provide("trackerSection", function() return M.tasks end)
 
 local checker = CreateFrame("Frame")
 local since = 0

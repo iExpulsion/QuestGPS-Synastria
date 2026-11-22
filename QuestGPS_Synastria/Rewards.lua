@@ -73,7 +73,7 @@ end
 local function ForRace(qid)
     local q = Q.Data.quests[qid]
     local races = q and q[Q.Q.RACES] or 0
-    return q ~= nil and (races <= 0 or bit.band(races, Q.Player.state.race or 0) ~= 0)
+    return q ~= nil and (races <= 0 or bit.band(races, Q.State().race or 0) ~= 0)
 end
 
 -- Whether a quest, or one further down the chains it opens, has a reward still to attune; kept for a minute like
@@ -101,14 +101,14 @@ function M.ForgetAttunes()
 end
 table.insert(M.onReady, M.ForgetAttunes)
 
-Q.AddQuestBadge(function(qid)
+Q.Provide("badge", function(qid)
     local n = (M.db.attuneBadge or M.db.attuneRing) and M.ToAttune(qid) or 0
     local text = M.db.attuneBadge and n > 0 and ("|cff5fe36a(" .. (n > 1 and (n .. " ") or "") .. "Attunable)|r") or nil
     return text, M.db.attuneRing and n > 0 and M.ATTUNE or nil
 end)
 
 -- With Routes Only for Attunes, routes pick up quests with a reward to attune and the quests leading to them
-Q.Router.AddPickupFilter(function(qid)
+Q.Provide("pickupFilter", function(qid)
     return not M.db.attuneRoute or M.LeadsToAttune(qid)
 end)
 
@@ -118,6 +118,4 @@ M.EXALTED = 42000
 function M.RepLocked(_, value)
     return value >= M.EXALTED
 end
-if Q.Router.AddRepLock then
-    Q.Router.AddRepLock(M.RepLocked)
-end
+Q.Provide("repLock", M.RepLocked)

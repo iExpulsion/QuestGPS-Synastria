@@ -4,7 +4,7 @@ local _, M = ...
 -- negative code for why not; these codes were matched against QuestGPS's reasons across every quest in game.
 
 local Q = M.Q
-local R = Q.Availability.REASON
+local R = Q.REASON
 
 M.CODE_REASON = {
     [-2] = R.PREVIOUS, [-3] = R.DONE, [-4] = R.SERVER, [-6] = R.RACE, [-7] = R.CLASS, [-8] = R.LEVEL_HIGH,
@@ -46,14 +46,13 @@ function M.CheckReady()
         end
         M.Changed()
         -- the warps are known now: a route planned before them is planned again with them
-        Q.RouteView.TravelChanged()
-        Q.Router.Soon(nil, true)
+        Q.Changed("travel")
     end
     return M.isReady
 end
 
 Q.On("QGPS_STATE_CHANGED", M.CheckReady)
-Q.AddDebugLine(function()
+Q.Provide("debugLine", function()
     return M.Ready() and "Synastria's quest data is in." or "Synastria's quest data hasn't come in yet."
 end)
 
@@ -103,7 +102,7 @@ function M.Verdict(state, id, reason)
     local out = reason
     if reason ~= R.STATUS and M.Barred(id) then
         out = R.RACE
-    elseif code and state ~= Q.Player.state then
+    elseif code and state ~= Q.State() then
         out = code == -4 and R.SERVER or reason
     elseif code and code > 0 then
         out = reason ~= R.CLASS and reason or nil
@@ -115,7 +114,7 @@ function M.Verdict(state, id, reason)
     return out
 end
 
-Q.Availability.AddVerdict(M.Verdict)
+Q.Provide("verdict", M.Verdict)
 
 -- Custom_GetQuestData(quest) returns qflags (1 an Alliance quest, 2 a Horde quest, neither or both for anyone; 8
 -- invalid), a data mask, then the server's requirements; nil for a quest turned off
@@ -179,41 +178,19 @@ local function Signed(v)
     return v >= 2147483648 and v - 4294967296 or v
 end
 
--- The quest that `qid` leads straight on to moved from `from` to `to`: QuestGPS lists it under the new one's
--- previous chain quests instead
-local function MoveChain(qid, from, to)
-    local quests = Q.Data.quests
-    local old = quests[from] and quests[from][QF.PREV_CHAIN]
-    if old then
-        for i = #old, 1, -1 do
-            if old[i] == qid then
-                table.remove(old, i)
-            end
-        end
-        quests[from][QF.PREV_CHAIN] = old[1] and old or nil
-    end
-    local target = quests[to]
-    if target then
-        target[QF.PREV_CHAIN] = target[QF.PREV_CHAIN] or {}
-        table.insert(target[QF.PREV_CHAIN], qid)
-    end
-end
-
 -- Puts the server's requirements (the returns after qflags and the data mask) into a quest's record where the
--- server sets one; true when any changed
+-- server sets one (QuestGPS.Module.Patch.Quest keeps the chain links in step); true when any changed
+local patch = {}
 function M.CopyRequirements(qid, q, ...)
-    local changed = false
+    for k in pairs(patch) do patch[k] = nil end
     for i, field in ipairs(M.SERVER_FIELDS) do
         local v = select(i, ...)
         local value = v and v ~= 0 and Signed(v)
-        if value and q[field] ~= value then
-            if field == QF.NEXT_CHAIN then
-                MoveChain(qid, q[field], value)
-            end
-            q[field] = value
-            changed = true
+        if value then
+            patch[field] = value
         end
     end
+    local changed = Q.Patch.Quest(qid, patch)
     M.stats.requirementsCopied = M.stats.requirementsCopied + (changed and 1 or 0)
     return changed
 end
@@ -224,7 +201,7 @@ end
 local AutoAcceptBase
 local function AutoAccept(id, want)
     local routeOnly = M.db.autoAccept and M.db.autoAcceptRouteOnly
-    return (M.db.autoAccept and Q.Router.IsPlannedPickup(id)) or (not routeOnly and AutoAcceptBase(id, want)) or false
+    return (M.db.autoAccept and Q.IsPlannedPickup(id)) or (not routeOnly and AutoAcceptBase(id, want)) or false
 end
 -- Other addons replace the check without calling the one before (ScootsSpeedrun does, after QuestGPS has wrapped
 -- it), so it's checked every second and whatever is there now gets wrapped

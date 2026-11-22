@@ -18,7 +18,7 @@ local WARP_JUMP = 100
 -- loading screen spans the whole load
 M.WARP_WATCH, M.WARP_FRAME = 60, 0.5
 
-Q.Travel.AddFlightTime(function(seconds)
+Q.Provide("flightTime", function(seconds)
     return GetPerkActive and GetPerkActive(INSTANT_WINDRIDER) and 0 or seconds
 end)
 
@@ -52,7 +52,7 @@ end
 
 local function CastSeconds(map)
     local haste = GetCombatRatingBonus and GetCombatRatingBonus(CR_HASTE_SPELL or 20) or 0
-    local _, _, playerMap = Q.Position.Player()
+    local _, _, playerMap = Q.PlayerPosition()
     return M.WARP_CAST / (1 + haste / 100) + (playerMap ~= map and M.WARP_LOADING or 2)
 end
 
@@ -61,7 +61,7 @@ local watch = CreateFrame("Frame")
 watch:Hide()
 local pending, fromX, fromY, fromMap, since
 function M.WatchWarp(index)
-    fromX, fromY, fromMap = Q.Position.Player()
+    fromX, fromY, fromMap = Q.PlayerPosition()
     pending, since = index, 0
     watch:Show()
 end
@@ -70,13 +70,13 @@ function M.WarpLanded(x, y, map)
     M.charDb.warpLandings[pending] = { map, math.floor(x + 0.5), math.floor(y + 0.5) }
     pending = nil
     watch:Hide()
-    Q.Router.Soon(nil, true)
+    Q.Changed("travel")
 end
 
 watch:SetScript("OnUpdate", function(self, elapsed)
     since = since + math.min(elapsed, M.WARP_FRAME)
-    local x, y, map = Q.Position.Player()
-    local jumped = x and fromX and (map ~= fromMap or Q.Route.Distance(x, y, fromX, fromY) > WARP_JUMP)
+    local x, y, map = Q.PlayerPosition()
+    local jumped = x and fromX and (map ~= fromMap or Q.Distance(x, y, fromX, fromY) > WARP_JUMP)
     if jumped then
         M.WarpLanded(x, y, map)
     elseif since > M.WARP_WATCH then
@@ -140,7 +140,7 @@ function M.WarpOption(warp, map)
     return option
 end
 
-Q.Travel.AddTeleports(function(map)
+Q.Provide("teleports",function(map)
     local list = {}
     for _, w in ipairs(M.db.warps and CustomHasTeleport and TPortData or {}) do
         list[#list + 1] = M.WarpOption(w, map)
@@ -166,7 +166,7 @@ function M.WarpShortcut(zoneKey)
     return shortcut
 end
 
-Q.Travel.AddShortcuts(M.WarpShortcut)
+Q.Provide("shortcuts", M.WarpShortcut)
 
 -- Synastria's Dungeon Finder queues a lone player straight in, so the queue is a way to a dungeon's or raid's door
 -- like a warp: a route heading to one can queue rather than travel there. Seconds for the queue to pop and load.
@@ -174,17 +174,17 @@ Q.Travel.AddShortcuts(M.WarpShortcut)
 M.QUEUE_SECONDS = 20
 
 function M.QueueOption(map, x, y)
-    local wing = M.db.soloQueue and Q.Spawns.WingAt(map, x, y)
+    local wing = M.db.soloQueue and Q.WingAt(map, x, y)
     local locked = wing and LFGLockList and LFGLockList[wing[1]]
     local option
     if wing and not locked then
         option = { key = "queue" .. wing[1], label = "Queue for " .. wing[2], seconds = M.QUEUE_SECONDS, map = map,
-            x = x, y = y, hint = "Click to Queue", saving = 0, cast = function() Q.Travel.Queue(wing) end }
+            x = x, y = y, hint = "Click to Queue", saving = 0, cast = function() Q.QueueWing(wing) end }
     end
     return option
 end
 
-Q.Travel.AddTeleports(function(map, x, y)
+Q.Provide("teleports",function(map, x, y)
     local option = M.QueueOption(map, x, y)
     return option and { option } or nil
 end)

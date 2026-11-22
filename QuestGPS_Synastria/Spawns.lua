@@ -38,7 +38,7 @@ function M.FillSpawns(kind, id, giver)
             end
         end
         for map, pts in pairs(byMap) do
-            Q.Spawns.Add(kind, id, name, map, pts, giver)
+            Q.Patch.Spawns(kind, id, name, map, pts, giver)
             placed = true
         end
         M.stats.spawnsAdded = M.stats.spawnsAdded + (placed and 1 or 0)
@@ -63,10 +63,8 @@ local function FillQuest(qid, q)
     for i = 1, placed and 0 or (Custom_GetObjLoc(2, qid) or 0) do
         local starterType, id = Custom_GetObjLoc(2, qid, i)
         local kind = starterType == 1 and "n" or starterType == 2 and "o" or nil
-        local field = kind == "n" and QF.START_NPCS or QF.START_OBJECTS
         if kind and M.FillSpawns(kind, id, true) then
-            q[field] = q[field] or {}
-            table.insert(q[field], id)
+            Q.Patch.AddStarter(qid, kind, id)
             M.stats.startersAdded = M.stats.startersAdded + 1
         end
     end
@@ -92,9 +90,9 @@ end
 -- (Cold Hearted's Liberated Brunnhildar, at the village), not where it's earned.
 function M.FillLog()
     local added = M.stats.spawnsAdded
-    for qid in pairs(Q.Player.state.log) do
-        for _, t in ipairs(Q.Data.quests[qid] and Q.Objectives.Targets(qid) or {}) do
-            local sources = Q.Objectives.Sources(t)
+    for qid in pairs(Q.State().log) do
+        for _, t in ipairs(Q.Data.quests[qid] and Q.Targets(qid) or {}) do
+            local sources = Q.Sources(t)
             local placed = false
             for _, s in ipairs(sources) do
                 placed = placed or HasSpawns(s[1], s[2])
@@ -114,9 +112,8 @@ function M.TryFillAll()
         filledAll = true
         M.FillAll()
         M.FillLog()
-        Q.Availability.Reset()
         M.ForgetAttunes()
-        Q.MapPins.Invalidate()
+        Q.Changed("data")
     end
 end
 table.insert(M.onReady, M.TryFillAll)
@@ -124,6 +121,6 @@ table.insert(M.onReady, M.TryFillAll)
 Q.On("QGPS_STATE_CHANGED", function()
     M.TryFillAll()
     if Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() and M.FillLog() then
-        Q.MapPins.Invalidate()
+        Q.Changed("data")
     end
 end)
