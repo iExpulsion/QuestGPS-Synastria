@@ -430,4 +430,10 @@ M.BankChanged()
 bank[2318] = 4
 M.BankChanged()
 check("bank change rereads the log", first == 1 and reads == 2, first .. " " .. reads)
+-- ...but plans the route again only when it finishes a stop, not on every refresh (each banked loot stuttered)
+local soon, soons = Q.Router.Soon, 0
+Q.Router.Soon = function() soons = soons + 1 end
+M.BankChanged()
+Q.Router.Soon = soon
+check("bank refresh plans nothing", soons == 0, soons)
 Q.Player.ReadLog, st.log[768], GetCustomGameData = readLog, nil, nil

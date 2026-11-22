@@ -12,9 +12,15 @@ end
 
 Q.Router.AddHeldCount(M.BankCount)
 
+-- Treated like a bag update: the route is planned again only when the banked items finish a stop or change what an
+-- objective item is made from (planning on every refresh, each banked loot, stuttered)
 function M.BankChanged()
     Q.Objectives.CheckMakers(Q.Player.state)
-    Q.Router.Soon()
+    if Q.Router.ItemsChanged then
+        Q.Router.ItemsChanged()
+    else
+        Q.Router.Soon()
+    end
 end
 
 -- UpdateResourceSummary is defined by Synastria's own UI code, so it's hooked once the module is ready
