@@ -436,4 +436,14 @@ Q.Router.Soon = function() soons = soons + 1 end
 M.BankChanged()
 Q.Router.Soon = soon
 check("bank refresh plans nothing", soons == 0, soons)
+
+-- Reputation locks at Exalted on Synastria: with the Gelkis Exalted, the Magram side (Magram Alliance, 1367) is picked
+-- up though Gelkis stands higher, and below Exalted it isn't
+local rep = st.rep
+st.rep = { [92] = 42999, [93] = -42000 }
+local open = not Q.Router.RivalSide(1367)
+st.rep[92] = 41000
+local closed = Q.Router.RivalSide(1367)
+st.rep = rep
+check("exalted rival locked", open and closed)
 Q.Player.ReadLog, st.log[768], GetCustomGameData = readLog, nil, nil

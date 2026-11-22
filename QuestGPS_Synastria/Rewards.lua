@@ -111,3 +111,13 @@ end)
 Q.Router.AddPickupFilter(function(qid)
     return not M.db.attuneRoute or M.LeadsToAttune(qid)
 end)
+
+-- Synastria locks a faction at Exalted, where it can't be lowered: grinding its rival costs it nothing, so routes
+-- take up the rival's quests too (the Gelkis and Magram centaurs, both to Exalted)
+M.EXALTED = 42000
+function M.RepLocked(_, value)
+    return value >= M.EXALTED
+end
+if Q.Router.AddRepLock then
+    Q.Router.AddRepLock(M.RepLocked)
+end
