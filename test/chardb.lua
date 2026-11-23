@@ -1,24 +1,25 @@
--- The module's per-character file follows the character GUID: one left by another character with this name (a
--- deleted character's name reused) loses its warp landings, at load or at PLAYER_LOGIN when the GUID isn't known
--- at load (a fresh login), and this character's own keeps them.
+-- The module's per-character data lives in its account file by GUID, so characters sharing a name (and the client's
+-- per-character file) keep their own warp marks. With the GUID unknown at load (a fresh login), it's found at
+-- PLAYER_LOGIN and copied into the tables other files already hold.
 
 local Q, M = NS, QuestGPSSynastria
 Q.Fire("ADDON_LOADED", "QuestGPS")
-
-QuestGPSSynastriaCharDB = { guid = "0x00000000000000B0", warpLandings = { [5] = { 0, 1, 2 } } }
-Q.Fire("ADDON_LOADED", "QuestGPS_Synastria")
-print("other character's file reset:", tostring(M.charDb.warpLandings[5] == nil and M.charDb.guid == PLAYER_GUID))
-
-QuestGPSSynastriaCharDB = { guid = PLAYER_GUID, warpLandings = { [5] = { 0, 1, 2 } } }
-Q.Fire("ADDON_LOADED", "QuestGPS_Synastria")
-print("own file kept:", tostring(M.charDb.warpLandings[5] ~= nil and QuestGPSSynastriaCharDB == M.charDb))
-
 local me = PLAYER_GUID
+
+-- with the GUID known at load, this character's landings are used and another's are left alone
+QuestGPSSynastriaDB = { chars = { [me] = { warpLandings = { [5] = { 0, 1, 2 } } },
+    ["0x00000000000000B0"] = { warpLandings = { [6] = { 0, 1, 2 } } } } }
+Q.Fire("ADDON_LOADED", "QuestGPS_Synastria")
+print("own data at load:", tostring(M.charDb.warpLandings[5] ~= nil and M.charDb.warpLandings[6] == nil))
+print("same table saved:", tostring(QuestGPSSynastriaDB.chars[me] == M.charDb))
+print("account landings ready:", tostring(type(M.db.warpLandings) == "table"))
+
+-- with no GUID at load nothing is saved yet
 PLAYER_GUID = nil
-QuestGPSSynastriaCharDB = { guid = "0x00000000000000B0", warpLandings = { [5] = { 0, 1, 2 } } }
+QuestGPSSynastriaDB = { chars = { [me] = { warpLandings = { [5] = { 0, 1, 2 } } } } }
 Q.Fire("ADDON_LOADED", "QuestGPS_Synastria")
 local landings = M.charDb.warpLandings
-print("unknown at load, kept:", tostring(landings[5] ~= nil))
+print("unknown at load, empty:", tostring(next(landings) == nil))
 PLAYER_GUID = me
 -- what QuestGPS's login handlers need
 function GetQuestGreenRange() return 5 end
@@ -48,4 +49,6 @@ WorldMapButton = CreateFrame()
 WatchFrame = CreateFrame()
 GameTooltip, ItemRefTooltip, WorldMapTooltip = CreateFrame(), CreateFrame(), CreateFrame()
 Q.Fire("PLAYER_LOGIN")
-print("reset at login in place:", tostring(landings[5] == nil and M.charDb.warpLandings == landings and M.charDb.guid == me))
+-- at PLAYER_LOGIN the saved landings fill the table in place, and the live table is what's saved
+print("filled at login in place:", tostring(landings[5] ~= nil and M.charDb.warpLandings == landings
+    and QuestGPSSynastriaDB.chars[me] == M.charDb))

@@ -5,7 +5,6 @@
 ## Version: 0.1.0
 ## Dependencies: QuestGPS
 ## SavedVariables: QuestGPSSynastriaDB
-## SavedVariablesPerCharacter: QuestGPSSynastriaCharDB
 
 Core.lua
 Verdict.lua

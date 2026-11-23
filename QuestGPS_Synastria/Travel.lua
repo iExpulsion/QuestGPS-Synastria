@@ -66,8 +66,14 @@ function M.WatchWarp(index)
     watch:Show()
 end
 
+-- A learned warp lands on its fixed spot, the same for every character; a mastered or attuned one may land on the
+-- character's own mark
+function M.Landings(index)
+    return (CustomHasTeleport(index) or 0) >= 2 and M.charDb.warpLandings or M.db.warpLandings
+end
+
 function M.WarpLanded(x, y, map)
-    M.charDb.warpLandings[pending] = { map, math.floor(x + 0.5), math.floor(y + 0.5) }
+    M.Landings(pending)[pending] = { map, math.floor(x + 0.5), math.floor(y + 0.5) }
     pending = nil
     watch:Hide()
     Q.Changed("travel")
@@ -125,7 +131,7 @@ end)
 function M.WarpOption(warp, map)
     local area = M.WarpArea(warp)
     local level = area and area[1] == map and CustomHasTeleport(warp.index) or 0
-    local seen = level >= 1 and M.charDb.warpLandings[warp.index]
+    local seen = level >= 1 and M.Landings(warp.index)[warp.index]
     local landing = seen and seen[1] == map and seen
         or level >= 1 and { map, (area[6] + area[7]) / 2, (area[4] + area[5]) / 2 } or nil
     local option

@@ -332,6 +332,9 @@ local bluff = M.WarpOption(TPortData[2], 1)
 check("learned lands where seen", bluff and bluff.x == -1280 and bluff.y == 130, bluff and bluff.x)
 bluff.cast()
 check("learned cast", sent[#sent] == "do:36")
+-- A learned warp's landing is the fixed spot, kept for the account; an attuned one's may be the character's mark
+check("learned landing account-wide", M.db.warpLandings[36] ~= nil and M.charDb.warpLandings[36] == nil)
+check("attuned landing per character", M.charDb.warpLandings[22] ~= nil and M.db.warpLandings[22] == nil)
 check("never aimed", not table.concat(sent, ","):find("11:3"))
 -- The travel hook lists them, and not with Use Warps off
 check("hook", #Q.Travel.Teleports(1, -1197, 26) == 1)
@@ -343,7 +346,7 @@ M.db.warps = true
 -- none with Use Warps off
 local _, durotarKey = M.WarpArea(TPortData[3])
 local _, bluffKey = M.WarpArea(TPortData[2])
-M.charDb.warpLandings[36] = nil
+M.db.warpLandings[36] = nil
 local short = Q.Travel.Shortcut(bluffKey)
 check("shortcut without landing", short and short.label == "Warp to Thunder Bluff", short and short.label)
 short.cast()
@@ -363,7 +366,7 @@ function GetCurrentMapAreaID() return 5 end
 function GetPlayerMapPosition() return 0.5, 0.5 end
 Q.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Warp spell 80607")
 tick(M.watch, 0.1)
-local durotar = M.charDb.warpLandings[40]
+local durotar = M.Landings(40)[40]
 check("frame warp learned", durotar and durotar[1] == 1 and not M.watch:IsShown(), durotar and durotar[1])
 function GetCurrentMapAreaID() return 31 end
 function GetPlayerMapPosition() return zx, zy end
