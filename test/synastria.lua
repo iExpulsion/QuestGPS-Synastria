@@ -220,13 +220,13 @@ check("rewrapped after replace", ShouldAutoAcceptQuest == wrapped and ShouldAuto
 M.db.autoAcceptRouteOnly = true
 check("route only holds the other addon back", ShouldAutoAcceptQuest(44, want) == false)
 M.db.autoAcceptRouteOnly = false
--- Holding QuestGPS's Hold to Skip key (Shift) takes nothing, the route's pickups and the other addon's picks alike
+-- Holding QuestGPS's Hold to Skip key (Alt) takes nothing, the route's pickups and the other addon's picks alike
 do
-    local saved = IsShiftKeyDown
-    IsShiftKeyDown = function() return 1 end
+    local saved = IsAltKeyDown
+    IsAltKeyDown = function() return 1 end
     check("skip key holds back", ShouldAutoAcceptQuest(7, want) == false and ShouldAutoAcceptQuest(44, want) == false
         and ShouldAutoAcceptQuest(33, want) == false)
-    IsShiftKeyDown = saved
+    IsAltKeyDown = saved
 end
 -- The once-a-second check makes no garbage
 local tick = M.rehook:GetScript("OnUpdate")
