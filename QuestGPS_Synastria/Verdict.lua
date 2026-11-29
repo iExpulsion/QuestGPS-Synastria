@@ -197,11 +197,13 @@ end
 
 -- Synastria's auto-accept perk asks ShouldAutoAcceptQuest(id, want) about each nearby quest twice a second, where
 -- `want` is the Item Tracker's quests (not to be changed); quests the active route picks up are accepted too, or
--- with Route Quests Only, instead
+-- with Route Quests Only, instead. Nothing is taken while the player holds QuestGPS's Hold to Skip key.
 local AutoAcceptBase
 local function AutoAccept(id, want)
     local routeOnly = M.db.autoAccept and M.db.autoAcceptRouteOnly
-    return (M.db.autoAccept and Q.IsPlannedPickup(id)) or (not routeOnly and AutoAcceptBase(id, want)) or false
+    local skipping = Q.Skipping ~= nil and Q.Skipping()
+    return not skipping and ((M.db.autoAccept and Q.IsPlannedPickup(id))
+        or (not routeOnly and AutoAcceptBase(id, want))) or false
 end
 -- Other addons replace the check without calling the one before (ScootsSpeedrun does, after QuestGPS has wrapped
 -- it), so it's checked every second and whatever is there now gets wrapped
