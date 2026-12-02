@@ -174,16 +174,17 @@ end
 
 Q.Provide("shortcuts", M.WarpShortcut)
 
--- Synastria's Dungeon Finder queues a lone player straight in, so the queue is a way to a dungeon's or raid's door
--- like a warp: a route heading to one can queue rather than travel there. Seconds for the queue to pop and load.
--- It needs to save no time over flying or riding to count: it's started wherever the player stands.
+-- Synastria's Dungeon Finder queues a lone player straight in, so the queue is a way to a dungeon's door like a
+-- warp: a route heading to one can queue rather than travel there. Raids can't be queued for, only entered at their
+-- door. Seconds for the queue to pop and load. It needs to save no time over flying or riding to count: it's
+-- started wherever the player stands.
 M.QUEUE_SECONDS = 20
 
 function M.QueueOption(map, x, y)
     local wing = M.db.soloQueue and Q.WingAt(map, x, y)
     local locked = wing and LFGLockList and LFGLockList[wing[1]]
     local option
-    if wing and not locked then
+    if wing and not locked and Q.CanQueue(wing) then
         option = { key = "queue" .. wing[1], label = "Queue for " .. wing[2], seconds = M.QUEUE_SECONDS, map = map,
             x = x, y = y, hint = "Click to Queue", saving = 0, cast = function() Q.QueueWing(wing) end }
     end

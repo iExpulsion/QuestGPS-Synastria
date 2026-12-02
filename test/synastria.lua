@@ -394,7 +394,11 @@ M.db.soloQueue = false
 check("solo queue off", M.QueueOption(library[5], library[6], library[7]) == nil)
 M.db.soloQueue = true
 
--- The options window has a Synastria page with the module's nine settings
+-- A raid can't be queued for, only entered at its door: Molten Core's door gets no queue
+local moltenCore = Q.Data.wings[409][1]
+check("raid not queued", M.QueueOption(moltenCore[5], moltenCore[6], moltenCore[7]) == nil, moltenCore[2])
+
+-- The options window has a Synastria page with the module's ten settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do
     if p.key == "synastria" then page = p end
@@ -403,7 +407,7 @@ local settings = {}
 for _, s in ipairs(page and page.settings or {}) do
     if s.kind ~= "section" then settings[#settings + 1] = s end
 end
-check("options page", page and page.group == "Modules" and #settings == 9 and settings[1].get() == true)
+check("options page", page and page.group == "Modules" and #settings == 10 and settings[1].get() == true)
 -- Reset This Page puts the module's settings back to its defaults
 M.db.attuneRing, M.db.autoAccept = false, false
 for _, s in ipairs(settings) do s.reset() end

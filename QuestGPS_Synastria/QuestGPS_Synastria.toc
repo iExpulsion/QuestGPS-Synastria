@@ -13,5 +13,6 @@ Spawns.lua
 Bank.lua
 Travel.lua
 Tasks.lua
+QuestTokens.lua
 ItemTracker.lua
 Options.lua

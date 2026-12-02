@@ -36,6 +36,9 @@ table.insert(O.PAGES, {
         O.Check("Perk Tasks in the Tracker",
             "The tasks of your perks that are on, above your quests: what unlocks each perk or takes it to its next rank, and how far along you are.",
             Settings, "perkTasks", M.CheckTasks),
+        O.Check("Quest Tokens in the Tracker",
+            "How many quests are left until your next Quest Auto-Complete Token, as a progress bar, and how many tokens you hold.",
+            Settings, "questTokens", M.CheckTokens),
         O.Section("Travel"),
         O.Check("Use Warps",
             "Routes warp when that's quicker, across your own zone or to another continent: click the arrow to "
@@ -44,7 +47,7 @@ table.insert(O.PAGES, {
                 Q.Changed("route")
             end),
         O.Check("Use Solo Queue",
-            "Routes to a quest inside a dungeon or raid queue you into it on your own through the Dungeon Finder "
+            "Routes to a quest inside a dungeon queue you into it on your own through the Dungeon Finder "
                 .. "when that's quicker than going to its door: click the arrow to queue.", Settings,
             "soloQueue", function()
                 Q.Changed("route")
