@@ -398,6 +398,14 @@ M.db.soloQueue = true
 local moltenCore = Q.Data.wings[409][1]
 check("raid not queued", M.QueueOption(moltenCore[5], moltenCore[6], moltenCore[7]) == nil, moltenCore[2])
 
+-- Blackrock Depths' two wings share a door: the queue is for the one the route goes there for. Upper Blackrock Spire, a
+-- raid behind Lower's door, gets no queue for Lower.
+local upper, ubrs = Q.Data.wings[230][2], Q.Data.wings[229][2]
+local toUpper = M.QueueOption(upper[5], upper[6], upper[7], upper)
+check("queue for the wing headed to", toUpper and toUpper.label == "Queue for Blackrock Depths - Upper City",
+    toUpper and toUpper.label)
+check("no queue for the raid's neighbor", M.QueueOption(ubrs[5], ubrs[6], ubrs[7], ubrs) == nil)
+
 -- The options window has a Synastria page with the module's ten settings
 local page
 for _, p in ipairs(Q.Options.PAGES) do

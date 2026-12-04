@@ -177,11 +177,12 @@ Q.Provide("shortcuts", M.WarpShortcut)
 -- Synastria's Dungeon Finder queues a lone player straight in, so the queue is a way to a dungeon's door like a
 -- warp: a route heading to one can queue rather than travel there. Raids can't be queued for, only entered at their
 -- door. Seconds for the queue to pop and load. It needs to save no time over flying or riding to count: it's
--- started wherever the player stands.
+-- started wherever the player stands. `heading`: the wing the route goes there for, as Blackrock Depths' Prison and
+-- Upper City share a door.
 M.QUEUE_SECONDS = 20
 
-function M.QueueOption(map, x, y)
-    local wing = M.db.soloQueue and Q.WingAt(map, x, y)
+function M.QueueOption(map, x, y, heading)
+    local wing = M.db.soloQueue and (heading or Q.WingAt(map, x, y))
     local locked = wing and LFGLockList and LFGLockList[wing[1]]
     local option
     if wing and not locked and Q.CanQueue(wing) then
@@ -191,7 +192,7 @@ function M.QueueOption(map, x, y)
     return option
 end
 
-Q.Provide("teleports",function(map, x, y)
-    local option = M.QueueOption(map, x, y)
+Q.Provide("teleports", function(map, x, y, wing)
+    local option = M.QueueOption(map, x, y, wing)
     return option and { option } or nil
 end)
