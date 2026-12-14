@@ -470,3 +470,43 @@ local closed = Q.Router.RivalSide(1367)
 st.rep = rep
 check("exalted rival locked", open and closed)
 Q.Player.ReadLog, st.log[768], GetCustomGameData = readLog, nil, nil
+
+-- Synastria's own quests aren't in QuestGPS's data: one in the log (The Violet Hold: Test of Magic) gets a record
+-- from the server's name and requirements, and its objective is the Violet Hold's door
+QUEST_DATA[27012] = { 4, 0, 0, 0, 80 }
+function Custom_GetQuestName(q) return q == 27012 and "The Violet Hold: Test of Magic" or nil end
+st.log[27012] = Q.STATUS.INCOMPLETE
+Q.Fire("QGPS_STATE_CHANGED")
+local custom = Q.Data.quests[27012]
+local t = Q.Objectives.Targets(27012)[1]
+check("custom quest added", custom ~= nil and custom[Q.Q.NAME] == "The Violet Hold: Test of Magic"
+    and custom[Q.Q.LEVEL] == 80 and custom[Q.Q.MIN_LEVEL] == 80 and M.stats.questsAdded == 1)
+check("custom quest at the dungeon door", t ~= nil and t.kind == Q.Objectives.KIND.EXPLORE and t.point[1] == 571
+    and t.point[2] == 5675 and t.point[3] == 481, t and table.concat(t.point, " "))
+check("custom quest not escorting", not Q.Objectives.Escorting(st))
+-- ...and a route through the zone the door is in has a stop there
+do
+    local zone, key = Q.Spawns.GuessZone(571, 5675, 481), nil
+    for id, area in pairs(Q.Data.maps) do
+        key = key or (area[1] == 571 and area[2] == zone and id + 1) or nil
+    end
+    local stop
+    for _, s in ipairs(Q.Router.Build(st, Q.Spawns.MapArea(key), key, 5700, 600, {}, 27012)) do
+        stop = stop or (s.qid == 27012 and s.kind == "objective" and s) or nil
+    end
+    check("custom quest stop at the door", stop ~= nil and math.abs(stop.x - 5675) < 1 and math.abs(stop.y - 481) < 1,
+        stop and (stop.x .. " " .. stop.y) or ("zone " .. zone .. " key " .. tostring(key)))
+end
+-- ...and is added only once
+Q.Fire("QGPS_STATE_CHANGED")
+check("custom quest added once", M.stats.questsAdded == 1)
+st.log[27012], Custom_GetQuestName = nil, nil
+
+-- Every dungeon Synastria's own quest lines name finds its door; a name two instances share finds none
+for _, title in ipairs({ "Ahn'kahet: Followup", "Drak'Tharon Keep: Followup", "Gundrak: Followup",
+    "Halls of Lightning: Followup", "Halls of Reflection: Followup", "The Culling of Stratholme: Followup",
+    "The Nexus: Followup", "The Violet Hold: Followup", "Trial of the Champion: Followup", "Utgarde Keep: Followup" }) do
+    check("door for " .. title, M.DungeonDoor(title) ~= nil)
+end
+check("shared name finds no door", M.DungeonDoor("Tempest Keep: Followup") == nil
+    and M.DungeonDoor("Hellfire Citadel: Followup") == nil and M.DungeonDoor("No Colon Here") == nil)

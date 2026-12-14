@@ -13,7 +13,7 @@ M.defaults = { hideOff = true, attuneBadge = true, attuneRing = true, attuneRout
     soloQueue = true, autoAccept = true, autoAcceptRouteOnly = false, perkTasks = true, questTokens = true }
 -- the green of "(Attunable)" and the ring around givers with a reward to attune
 M.ATTUNE = { 0.37, 0.89, 0.42 }
-M.stats = { spawnsAdded = 0, startersAdded = 0, requirementsCopied = 0 }
+M.stats = { spawnsAdded = 0, startersAdded = 0, requirementsCopied = 0, questsAdded = 0 }
 
 -- Markers, routes and the tracker worked out again after a setting changed
 function M.Changed()
@@ -66,6 +66,7 @@ SlashCmdList.QUESTGPSSYNASTRIA = function()
             turnedOff = turnedOff + 1
         end
     end
-    Q.Print(("Synastria: %d quests turned off on the server. Its data placed %d givers and targets QuestGPS had no spawns for, added %d quest starters, and changed the requirements of %d quests.")
-        :format(turnedOff, M.stats.spawnsAdded, M.stats.startersAdded, M.stats.requirementsCopied))
+    Q.Print(("Synastria: %d quests turned off on the server. Its data placed %d givers and targets QuestGPS had no spawns for, added %d quest starters, changed the requirements of %d quests, and added %d of its own quests from the log.")
+        :format(turnedOff, M.stats.spawnsAdded, M.stats.startersAdded, M.stats.requirementsCopied,
+            M.stats.questsAdded))
 end

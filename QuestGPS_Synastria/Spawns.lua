@@ -105,6 +105,64 @@ function M.FillLog()
     return M.stats.spawnsAdded > added
 end
 
+-- Synastria's own quests (its dungeon quest lines, "The Violet Hold: Test of Magic") aren't in QuestGPS's data. Each
+-- one in the log gets a record from the server's name and requirements, and the door of the dungeon its title names
+-- before the colon to go to. A name two instances share once "The" and their own colon part are dropped (the Tempest
+-- Keep wings) leads nowhere rather than to either.
+M.DOOR_RADIUS = 30
+local function Plain(name)
+    local head = name:match("^([^:]*)")
+    return (head:gsub("^The ", ""):lower())
+end
+
+local doors
+function M.DungeonDoor(title)
+    if not doors then
+        doors = {}
+        for m, inst in pairs(Q.Data.instances or NONE) do
+            local wing = Q.Data.wings and Q.Data.wings[m] and Q.Data.wings[m][1]
+            local key = inst[5] ~= 1 and Plain(inst[4])
+            if key then
+                local door = wing and { wing[5], wing[6], wing[7] } or { inst[1], inst[2], inst[3] }
+                doors[key] = doors[key] == nil and door or false
+            end
+        end
+    end
+    local key = title and title:find(":", 1, true) and Plain(title)
+    return key and doors[key] or nil
+end
+
+local function AddServerQuest(qid, name, qflags, _, ...)
+    local added = false
+    if qflags and name then
+        local door = M.DungeonDoor(name)
+        local minLevel = select(3, ...)
+        local fields = { [QF.LEVEL] = minLevel and minLevel > 0 and minLevel or -1,
+            [QF.TRIGGERS] = door and { Q.Patch.Trigger(door[1], door[2], door[3], M.DOOR_RADIUS) } or nil }
+        added = Q.Patch.AddQuest(qid, name, fields)
+        if added then
+            M.CopyRequirements(qid, Q.Data.quests[qid], ...)
+            M.stats.questsAdded = M.stats.questsAdded + 1
+        end
+    end
+    return added
+end
+
+-- The server's own quests in the log, each asked about once; true when one was added
+local tried = {}
+function M.FillCustom()
+    local any = false
+    local can = Q.version >= 4 and M.Ready()
+    for qid in pairs(can and Q.State().log or NONE) do
+        if not Q.Data.quests[qid] and not tried[qid] then
+            tried[qid] = true
+            any = AddServerQuest(qid, Custom_GetQuestName and Custom_GetQuestName(qid), Custom_GetQuestData(qid))
+                or any
+        end
+    end
+    return any
+end
+
 -- FillAll needs the module ready and the spawn data, which arrive after login in either order
 local filledAll = false
 function M.TryFillAll()
@@ -120,7 +178,8 @@ table.insert(M.onReady, M.TryFillAll)
 
 Q.On("QGPS_STATE_CHANGED", function()
     M.TryFillAll()
-    if Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() and M.FillLog() then
+    local custom = M.FillCustom()
+    if custom or (Custom_IsObjLocLoaded and Custom_IsObjLocLoaded() and M.FillLog()) then
         Q.Changed("data")
     end
 end)
