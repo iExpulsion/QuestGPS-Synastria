@@ -4,8 +4,8 @@ Synastria's own quest rules for [QuestGPS](https://github.com/iExpulsion/QuestGP
 
 ## Installing
 
-1. Install QuestGPS first.
-2. Extract `QuestGPS_Synastria` into `World of Warcraft\Interface\AddOns`, next to the `QuestGPS` folder.
+1. Install [QuestGPS](https://github.com/iExpulsion/QuestGPS/releases/latest) first.
+2. Download `QuestGPS_Synastria-<version>.zip` from the [latest release](../../releases/latest) and extract it into `World of Warcraft\Interface\AddOns`, next to the `QuestGPS` folder.
 3. Restart the game. QuestGPS's options window gets a Synastria page.
 
 ## What's Changed
