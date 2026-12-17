@@ -8,6 +8,8 @@ Synastria's own quest rules for [QuestGPS](https://github.com/iExpulsion/QuestGP
 2. Download `QuestGPS_Synastria-<version>.zip` from the [latest release](../../releases/latest) and extract it into `World of Warcraft\Interface\AddOns`, next to the `QuestGPS` folder.
 3. Restart the game. QuestGPS's options window gets a Synastria page.
 
+Report problems on [QuestGPS's issues](https://github.com/iExpulsion/QuestGPS/issues), the module's included.
+
 ## What's Changed
 
 - **Quests Synastria turned off** get no markers and stay out of routes, and so do quests the server already counts as done. `/qgps why <quest>` says "is turned off on this server" or "is already done, by the server's count". Synastria's verdict also lets through quests for another class, since Synastria characters can have several.
